@@ -1,0 +1,140 @@
+---
+title: "Recurloop Transformer: Superposition Across Depth and Tokens"
+subtitle: "Reuse the same weights along depth and along tokens, and get up to 2.39x the FLOP efficiency at a fixed parameter count."
+date: 2026-12-08
+status: RESEARCH
+category: paper
+impact: "2.39x FLOP Efficiency · Fixed Parameters · 113M–1.3B"
+readTime: "14m"
+tags:
+  - Recurloop
+  - Looped Transformers
+  - Weight Sharing
+  - Superposition
+  - Transformers
+  - Entity Tracking
+  - FLOP Efficiency
+simulation: Recurloop
+pdfUrl: https://arxiv.org/pdf/2612.03907
+featured: false
+---
+
+## Executive Summary
+
+For years, making a language model better has mostly meant making it bigger: more parameters, more data, more compute, all growing together. That leaves a question open — how much better can a model get **without adding a single parameter**?
+
+**Recurloop** (Feng, Shen, Liu, Sun, Guan, Liang, Cheng, Lin, Shao & He, [arXiv:2612.03907](https://arxiv.org/abs/2612.03907)) answers it with **superposition**: reuse the same shared weights for multiple computation steps, along two orthogonal directions at once. **Vertical depth loops** run the shared layers several times inside each token. **Horizontal cross-token loops** hand each position's final state to the next token. The naive way of combining the two fails — the carried history fights the token's own identity — so Recurloop adds three ingredients: gated RMS-rescaled feedback, asymmetric two-stream multiplexing, and a periodic multi-pass schedule.
+
+The reported results are strong for a method that adds no parameters. Across 113M–1.3B parameters, Recurloop outperforms standard and looped baselines at every scale under matched tokens and FLOPs, delivering **up to 2.39x FLOP efficiency** (2.0x without data repetition) and **1.64x–1.85x H100 wall-clock training speedups**. At 1.3B it also reports substantially stronger entity tracking and scratchpad-free code execution, surpassing Qwen3.5-2B-Base on the ten-task mean and all four math and coding benchmarks.
+
+## The Problem: Parameters Are the Expensive Axis
+
+A transformer has three budgets: parameters, data, and compute. Parameters are the awkward one. They cost memory to store, bandwidth to move, and energy to train — and once a model is deployed, its parameter count is fixed by the hardware it runs on.
+
+The natural escape is **superposition**: get more computation out of the weights you already have by reusing them. There are two obvious directions to reuse along, and both were known before this paper:
+
+1. **Depth.** Run the same layers more than once per token. A *looped* transformer iterates a shared block several times instead of stacking distinct layers. The model spends more compute per token without growing.
+2. **Tokens.** Let a token's computation carry forward. Instead of each position starting from scratch, pass the previous position's final state along as extra context — a horizontal loop across the sequence.
+
+Each direction alone works. The interesting question is whether they **compound**: loop along depth *and* along tokens, inside one shared backbone, and get more than the sum of the parts.
+
+## The Mechanism: Two Loops, One Conflict
+
+The paper's first finding is that the obvious combination does not work. A naive single-stream design — one state that carries both the current token and the history — creates a **representational conflict**: the token's identity and the carried history fight over the same numbers. At matched compute, that design trails even a plain looped baseline. The two loops interfere instead of compounding.
+
+Recurloop's fix has three parts, and each one addresses a specific failure:
+
+- **Gated RMS-rescaled feedback.** The carried state is filtered by a gate and rescaled to a controlled magnitude (RMS rescaling) before it is fed back in. Without the rescale, a state that has been looped several times grows or shrinks unpredictably; the gate decides how much of the past is worth keeping. Think of it as a volume knob with a limiter.
+- **Asymmetric two-stream multiplexing.** The token's own pathway is kept **unperturbed**: one stream carries the current token cleanly, while a second stream mixes in the carried history. The asymmetry is the point — the model can always read the token as it is, and separately read the token *plus* history. Fusing a clean signal with a mixed one is easier than untangling a single corrupted one.
+- **A periodic multi-pass schedule.** The feedback is not applied on every pass. It arrives on a schedule, so the shared layers alternate between refining the token on its own and integrating what the previous token left behind.
+
+```mermaid
+flowchart LR
+    subgraph token["Token t"]
+        direction TB
+        A["Clean stream<br/>token identity, unperturbed"] --> M["Shared core<br/>looped K times"]
+        B["Mixed stream<br/>token + gated history"] --> M
+        M --> H["Final state h_t"]
+    end
+    H -->|gated RMS-rescaled<br/>feedback| B
+    H -->|carried to| N["Token t+1"]
+    style A fill:#0f766e,stroke:#14b8a6,color:#fff
+    style B fill:#1e3a5f,stroke:#38bdf8,color:#fff
+```
+
+The clean stream is what makes the fusion work. Preserving an unperturbed token pathway, the paper argues, is what enables cleaner information fusion between current tokens and carried history.
+
+## What It Costs
+
+Superposition is not free — it trades parameters for compute. Every loop is extra work per token, and every carried state is extra memory to hold. Three costs matter in practice:
+
+- **More compute per token.** A looped model does more floating-point work for the same parameter count. The paper's claim is that this work is *efficient* work: up to 2.39x FLOP efficiency against a looped baseline at matched loss, so the extra compute buys more than it costs.
+- **More state to carry.** The horizontal loop means the model holds a feedback state across positions. At inference time this is a new kind of KV cache to manage.
+- **Inference has to match training.** A model trained with cross-token feedback behaves differently when decoded one token at a time. The paper reports that **full-prefix decoding with Parallel KV caching** aligns inference with training, adding **+7.6 points at 1.3B** while retaining **87%–93% of single-pass decode speed**. In other words, the feedback loop costs roughly a tenth of decoding speed to keep.
+
+## Results
+
+All numbers below are from the paper's abstract — the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Scales tested | 113M–1.3B parameters |
+| FLOP efficiency vs looped baseline | Up to **2.39x** (2.0x without data repetition) |
+| H100 wall-clock training speedup | **1.64x–1.85x** |
+| Full-prefix decoding gain at 1.3B | **+7.6 points**, at 87%–93% of single-pass decode speed |
+| 1.3B vs Qwen3.5-2B-Base | Higher ten-task mean; wins all four math and coding benchmarks |
+
+Two results deserve emphasis because they are not just "lower loss". **Entity tracking** — keeping track of who did what across a passage — is exactly the capability a cross-token loop should help, since the state that carries forward is the model's memory of earlier tokens. **Scratchpad-free code execution** — running code in its head without writing out intermediate steps — is the same story: the extra depth loops give the model room to compute before it has to answer.
+
+The honest caveat is scale. The abstract reports results up to 1.3B parameters, and whether the compounding gains hold at 7B and beyond is not something this paper answers. Superposition is a claim about efficiency at fixed size; it is not a claim that looping replaces scaling.
+
+## Implementation Sketch
+
+The core loop, simplified. The real architecture is a transformer block; this sketch shows the *structure* of the two loops, not the attention internals:
+
+```python
+def recurloop_step(token, state, shared_core, gate, passes):
+    """One token through the Recurloop core.
+
+    token:       the current token's embedding (clean stream)
+    state:       the previous token's final state (carried history)
+    shared_core: the same transformer block, reused every pass
+    gate:        learned filter on the feedback, RMS-rescaled
+    passes:      how many times the core runs for this token
+    """
+    # 1. Gated, rescaled feedback: decide how much history to let in,
+    #    and keep its magnitude controlled.
+    feedback = gate(state)
+    feedback = rms_rescale(feedback)
+
+    # 2. Two streams: the token stays clean in one, mixed in the other.
+    clean = token
+    mixed = token + feedback
+
+    # 3. Periodic multi-pass schedule: loop the shared core, feeding
+    #    back on schedule rather than on every pass.
+    h = (clean, mixed)
+    for i in range(passes):
+        h = shared_core(h, feedback if on_schedule(i) else None)
+
+    # 4. The final state becomes the next token's carried history.
+    return h, final_state(h)
+```
+
+The three design choices map directly onto the three failure modes: the gate and rescale keep the feedback well-behaved, the two streams keep the token readable, and the schedule keeps the loops from fighting each other.
+
+## Where This Sits
+
+Recurloop belongs to the same family as the looped and recurrent transformers the catalogue already covers, but it is not a duplicate of any of them:
+
+- [Recirculation](/idea/recirculation-inference-time-recurrence/) is **inference-time** recurrence in a **frozen** model: it leaks a deep activation back into a shallow layer so a finished model can reconsider. Recurloop is **training-time** superposition: the loops are part of the architecture, trained from scratch, and they run along two axes instead of one. The two entries cross-link rather than collide — one asks what recurrence can do after training, the other what it can do as the architecture itself.
+- [Sub-quadratic scaling](/idea/sub-quadratic-scaling/) covers the broader push to escape quadratic attention cost. Recurloop is a different answer to the same pressure: instead of changing attention's complexity, reuse the weights you already have more intensively.
+
+The through-line is a shift in where the field looks for gains. When parameters stop being the lever you can pull, the lever becomes **how many times each parameter is used** — and Recurloop is the clearest recent statement of that idea, with the numbers to back it at every scale it was tested on.
+
+## What Is Still Open
+
+- **Scale.** Everything reported stops at 1.3B. The compounding case at frontier sizes is unproven.
+- **The schedule.** The paper's periodic multi-pass schedule is a design choice, not a derived optimum; whether the best schedule depends on scale or task is open.
+- **Inference cost.** Full-prefix decoding recovers most of the training-time behaviour, but it still costs 7%–13% of decode speed, and the feedback state is a new thing to serve.
+- **What superposition cannot do.** Reusing weights cannot add knowledge the weights never learned. The gains here are efficiency gains — the same parameters, used harder — and the paper does not claim otherwise.
