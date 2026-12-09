@@ -1,0 +1,132 @@
+---
+title: "LoopMax: Speculative Decoding for Looped Transformers"
+subtitle: "Let the target model draft for itself at shallow depth, then verify several blocks in one full-depth pass: 9.9x faster decoding."
+date: 2026-12-09
+status: RESEARCH
+category: paper
+impact: "9.9x Decoding Speedup · >16 Tokens Accepted"
+readTime: "12m"
+tags:
+  - LoopMax
+  - Speculative Decoding
+  - Looped Transformers
+  - Draft-and-Verify
+  - KV Cache
+  - Decoding Latency
+  - Transformers
+simulation: LoopMax
+pdfUrl: https://arxiv.org/pdf/2612.11533
+githubUrl: https://github.com/haiquanlu/LoopMax
+featured: false
+---
+
+## Executive Summary
+
+The standard fix for slow decoding is a second, smaller model that drafts tokens for the big one to check. It works, but it has a failure mode built in: the draft model is a different model, so its predictions disagree with the target, and every disagreement cuts the accepted prefix short.
+
+**LoopMax** (Lu, Chen and Wang, [arXiv:2612.11533](https://arxiv.org/abs/2612.11533)) drops the second model. The target drafts for itself, at shallow depth, reusing its own pretrained weights and its final-loop prefix KV cache. Then it verifies across recurrent depths, so one full-depth pass checks several drafted blocks at once instead of one. Across three looped transformers and seven benchmarks, the paper reports **9.9x faster autoregressive decoding on average**, with a **mean acceptance length above 16 tokens**.
+
+The idea is one sentence: if the model is looped, the shallow loops are already a draft model, so stop serving a second one.
+
+## The Problem: Looped Models Are Cheap to Own, Expensive to Run
+
+A looped transformer reuses one shared stack of blocks across recurrent depths instead of stacking distinct layers. The parameter count stays compact while the compute per token grows. That is the whole appeal, and the whole problem: every token pays for the full loop count, so decoding latency is higher than a standard transformer of comparable parameter size.
+
+Speculative decoding is the obvious fix. A fast draft model proposes tokens, the target verifies them in parallel, and every token the target accepts is a token it did not have to generate one by one. But the fix has a weak joint: the draft model and the target are different models. When their predictions diverge, the accepted prefix ends early, and the speedup collapses toward the cost of running both models. For a looped target the mismatch is worse, because the draft has to predict what a model running many more loops will say.
+
+The question LoopMax answers is whether the draft model can be the target itself, at a depth where it is cheap, and whether verification can be amortized over more than one block at a time.
+
+## The Mechanism: Draft Shallow, Verify Deep, Verify Several at Once
+
+LoopMax has two moves, and they solve two different halves of the problem:
+
+- **Shallow self-drafting.** The drafter is not a separate model. It is the target's own pretrained weights, run at shallow depth, reusing the final-loop prefix KV cache. Drafting several tokens in parallel costs a fraction of a full-depth pass. The paper's bet is that a draft from the target's own weights disagrees with the full-depth target less than a separate model's draft does, because the draft is the target's own early guess about what it will say.
+- **Verification across recurrent depths.** The drafter does not propose one block and wait. It proposes several blocks, and a single full-depth verification pass checks them all. This is what turns a good acceptance rate into a large speedup: the expensive pass, the one that runs every loop, is amortized over several blocks instead of one. Mean acceptance length is the number that captures this, and the paper reports it above 16 tokens.
+
+```mermaid
+flowchart LR
+    subgraph draft["Draft (shallow)"]
+        direction TB
+        A["Target weights<br/>at shallow depth"] --> B["Propose block 1"]
+        B --> C["Propose blocks 2, 3..."]
+    end
+    C -->|several blocks| V["Full-depth verification<br/>one pass, all loops"]
+    V --> D["Accepted prefix<br/>+ correction token"]
+    D -->|next round| A
+    style A fill:#1e3a5f,stroke:#38bdf8,color:#fff
+    style V fill:#0f766e,stroke:#14b8a6,color:#fff
+```
+
+The key distinction is what gets reused. Standard speculative decoding reuses nothing: a second model, its own weights, its own cache, its own serving cost. LoopMax reuses the weights and the KV cache the target already has, and spends the saved budget on verifying more tokens per expensive pass.
+
+## What It Costs
+
+Self-drafting is not free, and the entry would be dishonest if it presented 9.9x as unconditional. Three costs decide whether the speedup shows up:
+
+- **Acceptance is the load-bearing variable.** When the shallow draft disagrees with the full-depth target, the accepted prefix is short, and the round produces few tokens for the price of a full-depth pass. The speedup lives or dies on how often the shallow pass agrees with the deep one. The paper's headline number is an average over three looped transformers and seven benchmarks, and the abstract does not report the spread.
+- **Drafting still costs compute.** A shallow pass is cheaper than a full-depth pass, not free. Draft too deep and the draft costs almost as much as the verification it is supposed to save; draft too shallow and the mismatch eats the acceptance. The simulation below lets you move that dial and watch the tradeoff.
+- **Verification is still a full-depth pass.** LoopMax amortizes the expensive pass over several blocks, it does not remove it. A workload where the draft is wrong most of the time pays the full-depth price and gets little back.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Speedup over autoregressive decoding | **9.9x on average** |
+| Speedup vs DFlash | **1.9x** |
+| Speedup vs LoopSpec | **2.8x** |
+| Mean acceptance length | **Exceeds 16 tokens** |
+| Acceptance length vs DFlash | **2.8x** |
+| Acceptance length vs LoopSpec | **3.5x** |
+| Coverage | Three looped transformers, seven benchmarks |
+
+Two numbers deserve emphasis because they explain the headline rather than just restating it. The **9.9x** is the average speedup, and the **16+ token** mean acceptance length is the mechanism behind it: each full-depth pass yields a long accepted prefix, so the expensive pass is rare relative to the tokens it produces. The comparisons to DFlash and LoopSpec matter because those are the prior speculative-decoding methods for this setting; LoopMax does not just beat autoregressive decoding, it beats the existing way of speeding up looped models.
+
+The honest caveat is that the abstract reports averages, not the distribution. A 9.9x average across three models and seven benchmarks does not say the speedup is 9.9x on every model and every benchmark, and the abstract does not name the models or the benchmarks, so this entry does not either.
+
+## Implementation Sketch
+
+The core loop, simplified. The real system is a looped transformer; this sketch shows the *structure* of draft and verify, not the attention internals:
+
+```python
+def loopmax_round(prefix, target, draft_depth, full_depth, blocks):
+    """One verification round: draft several blocks, verify once.
+
+    prefix:       tokens generated so far
+    target:       the looped transformer (shared weights, full_depth loops)
+    draft_depth:  how many loops the drafter runs (shallow)
+    full_depth:   how many loops the target runs (full)
+    blocks:       how many blocks to propose before verifying
+    """
+    # 1. Draft at shallow depth, reusing the target's weights
+    #    and final-loop prefix KV cache. Propose several blocks.
+    proposals = []
+    for _ in range(blocks):
+        block = draft_tokens(prefix, target, loops=draft_depth)
+        proposals.append(block)
+        prefix = prefix + block
+
+    # 2. One full-depth pass verifies all proposed blocks at once.
+    accepted, correction = verify(prefix, proposals, target, loops=full_depth)
+
+    # 3. The accepted prefix plus the correction token is the round's output.
+    return accepted + [correction]
+```
+
+The two parameters that matter are the ones the simulation exposes: how shallow the draft runs, and how many blocks one verification pass covers. Everything else is the cost of being wrong.
+
+## Where This Sits
+
+LoopMax is the decoding half of a bet the catalogue made yesterday:
+
+- [Recurloop](/idea/recurloop-transformer/) asks how to get more out of shared weights at training time, looping them along depth and tokens. LoopMax asks how to afford running that architecture at inference time: if the model is looped, its shallow loops are a draft model you already own. The two entries are two halves of the same claim, that looped models are worth it if you can afford to run them, and they cross-link rather than collide.
+- [Sub-quadratic scaling](/idea/sub-quadratic-scaling/) covers the broader push to escape the cost of attention. LoopMax is a different answer to the same pressure: instead of changing attention's complexity, change who does the drafting, and amortize the expensive pass over more tokens.
+
+The through-line is that decoding is now where the efficiency argument is won or lost. Architecture papers make models cheaper to own; LoopMax is about making them cheap to run, which is the part users actually feel.
+
+## What Is Still Open
+
+- **The spread behind the average.** The abstract reports 9.9x on average across three looped transformers and seven benchmarks. Whether the speedup holds on other looped architectures, and on which kinds of task it is largest, is not something the abstract answers.
+- **How acceptance varies.** Mean acceptance above 16 tokens is the headline mechanism, but the abstract does not say how it varies with draft depth or task. The tradeoff between a cheaper, shallower draft and a more accurate, deeper one is the design decision this paper opens up, not one it closes.
+- **The depth gap.** As loop counts grow, the gap between a shallow draft and a full-depth target grows with them. Whether shallow self-drafting keeps working as models loop deeper is the question that decides how far this idea scales.

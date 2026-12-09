@@ -129,6 +129,7 @@ Recurloop belongs to the same family as the looped and recurrent transformers th
 
 - [Recirculation](/idea/recirculation-inference-time-recurrence/) is **inference-time** recurrence in a **frozen** model: it leaks a deep activation back into a shallow layer so a finished model can reconsider. Recurloop is **training-time** superposition: the loops are part of the architecture, trained from scratch, and they run along two axes instead of one. The two entries cross-link rather than collide — one asks what recurrence can do after training, the other what it can do as the architecture itself.
 - [Sub-quadratic scaling](/idea/sub-quadratic-scaling/) covers the broader push to escape quadratic attention cost. Recurloop is a different answer to the same pressure: instead of changing attention's complexity, reuse the weights you already have more intensively.
+- [LoopMax](/idea/loopmax/) is the decoding answer to the same architecture: it drafts at shallow depth with the looped model's own weights, so one full-depth pass verifies several blocks at once. Recurloop asks how to get more out of shared weights; LoopMax asks how to afford running them.
 
 The through-line is a shift in where the field looks for gains. When parameters stop being the lever you can pull, the lever becomes **how many times each parameter is used** — and Recurloop is the clearest recent statement of that idea, with the numbers to back it at every scale it was tested on.
 
