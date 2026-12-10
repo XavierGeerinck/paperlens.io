@@ -161,6 +161,8 @@ However, the inference benefits are massive. TTT-E2E effectively solves the "Mem
 
 TTT buys extra computation by letting the weights move at inference. [Recirculation](/idea/recirculation-inference-time-recurrence/) buys it a different way — leaking a deep layer's activations back into a shallow one and rerunning that span, with the model entirely frozen. Same diagnosis (one forward pass is not enough serial computation), opposite prescription.
 
+[F2R](/idea/first-to-repeat-sampling/) buys it a third way, by spending samples only until an answer repeats, so the question sets the budget instead of a config file.
+
 ### Conclusion
 
 By rewriting the definition of "memory" from "storage" to "learning," TTT-E2E offers a path to models that truly learn from long context without the computational explosion of attention mechanisms. It mimics biological learning: we don't remember every pixel of every frame we've ever seen, but our neural weights update to understand the world better with every second.

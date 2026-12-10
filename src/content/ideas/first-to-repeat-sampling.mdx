@@ -1,0 +1,116 @@
+---
+title: "F2R: First-to-Repeat Sampling for Majority Voting"
+subtitle: "Stop the moment an answer appears twice: 2.64 rollouts on average, 79.5% of majority voting's gain, at 4% of the cost."
+date: 2026-12-10
+status: RESEARCH
+category: paper
+impact: "2.64 Rollouts · 79.5% of the Gain at 4% of the Cost"
+readTime: "10m"
+tags:
+  - F2R
+  - Majority Voting
+  - Self-Consistency
+  - Test-Time Compute
+  - Adaptive Sampling
+  - LLMs
+simulation: F2R
+pdfUrl: https://arxiv.org/pdf/2612.08857
+githubUrl: https://github.com/Bar-A-94/F2R
+featured: false
+---
+
+## Executive Summary
+
+Majority voting, also called self-consistency, is the cheapest accuracy trick in production LLM serving. Sample N answers to the same question, return the most frequent one. It works, but it has a failure mode built in: N is fixed in advance, so you pay the full budget on every question, including the many where the model returns the same answer again and again.
+
+**F2R, First-to-Repeat Sampling** (Bar Alon, Din Alon and Lior Wolf, [arXiv:2612.08857](https://arxiv.org/abs/2612.08857)) drops the fixed budget. Draw rollouts one at a time and stop the moment some answer appears twice, then return that answer. No threshold, no confidence estimate, no training. The question sets the budget: settled questions stop after two draws, open ones keep drawing. Across 15 benchmarks and 8 models from 4B to 120B parameters, F2R stops after **2.64 rollouts on average** and recovers **79.5% of majority voting's improvement over pass@1, at 4% of its cost**.
+
+The idea is one sentence: if the answer has already repeated itself, buying more votes is paying to confirm what you know.
+
+## The Problem: A Fixed Budget Taxes the Easy Questions
+
+Self-consistency is usually run with a fixed N, chosen for the hard questions, the ones where the model's answers scatter and the vote is genuinely close. But most questions are not hard questions. On a settled question the model returns the same answer on the first two draws, and the remaining draws add nothing except latency and cost. A fixed budget cannot tell the two cases apart, so it taxes the easy majority to insure the hard minority.
+
+The obvious fix is an early-stopping rule, and the obvious failure mode of an early-stopping rule is stopping on a coincidence. Draw twice, get the same wrong answer twice, and you have saved 62 rollouts and returned the wrong answer with confidence. Any adaptive rule has to answer one question: when is two draws enough evidence, and when is it a fluke?
+
+F2R's answer is deliberately minimal. It does not estimate confidence, it does not score answers, it does not train a stopping model. It watches for the first repeat. The repeat is the evidence: under the model's own answer distribution, a repeat arrives fast exactly when the model is settled, and slowly exactly when it is not. The stopping time is the measurement.
+
+## The Mechanism: Stop at the First Repeat
+
+F2R has one rule, and the rule has one parameter:
+
+- **Draw one rollout at a time.** Each draw is an independent sample from the model's answer distribution for this question.
+- **Stop when any answer has appeared twice.** Return that answer. That is the whole algorithm for the base case.
+- **The m-th repeat family.** The paper generalizes the rule: stop when some answer has appeared m times. m = 2 is F2R. At m = 5, the rule reaches parity with 64-vote majority voting while using 11% of its rollouts. Larger m buys accuracy with rollouts, on a smooth curve, and the choice of m is the only dial.
+
+```mermaid
+flowchart LR
+    Q["Question"] --> D["Draw one rollout"]
+    D --> C{"Has any answer<br/>appeared twice?"}
+    C -->|No| D
+    C -->|Yes| R["Return the<br/>repeated answer"]
+    style D fill:#1e3a5f,stroke:#38bdf8,color:#fff
+    style C fill:#0f766e,stroke:#14b8a6,color:#fff
+    style R fill:#1e3a5f,stroke:#38bdf8,color:#fff
+```
+
+The key distinction is what sets the budget. Fixed-N majority voting sets it in advance, from a config file, the same for every question. F2R sets it from the draws themselves. A question the model has settled costs two rollouts. A question it has not settled costs more, and the extra rollouts go exactly to the questions that need them. That is why F2R beats fixed 3-rollout voting while using slightly less compute: 3-rollout voting captures only 48% of majority voting's improvement, against F2R's 79.5%, because F2R spends two rollouts on questions the model has already settled and three or more on questions it has not.
+
+The paper also analyzes the rule exactly, identifying when stopping this early is safe and when it is not. The intuition behind the analysis is the birthday paradox in reverse: the time to the first repeat is governed by how concentrated the model's answer distribution is. A concentrated distribution repeats fast and the repeat is almost certainly the modal answer. A flat distribution repeats slowly, and when it does repeat, the repeated answer is less likely to be the modal one. The stopping time carries the information a confidence score would have carried, without anyone computing one.
+
+## What It Costs
+
+F2R is not free accuracy, and the entry would be dishonest if it presented 79.5% at 4% of the cost as unconditional. Three costs decide whether the saving shows up:
+
+- **The repeat can be wrong.** When the model's answers scatter across several plausible rivals, the first repeat is often a rival, not the modal answer. The paper's exact analysis exists precisely because this failure mode is real: early stopping is safe when the distribution is concentrated and unsafe when it is flat. The simulation below lets you move that dial and watch the agreement with the modal answer fall as the distribution flattens.
+- **The 20.5% you give up is not uniform.** F2R recovers 79.5% of majority voting's improvement, which means it leaves 20.5% on the table. That gap is concentrated on the hard questions, the ones where the vote was doing the most work. If your workload is mostly hard questions, the saving shrinks, because the stopping time grows with the difficulty.
+- **The cost figure is relative to a 64-vote reference.** The abstract reports 4% of majority voting's cost, and 2.64 rollouts is about 4% of 64, the same 64-vote majority voting the m = 5 result is measured against. Against a smaller fixed budget the saving is smaller: F2R at 2.64 rollouts is only slightly cheaper than fixed 3-rollout voting, and its advantage there is accuracy (79.5% against 48%), not cost.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Mean rollouts per question | **2.64** |
+| Share of majority voting's improvement over pass@1 recovered | **79.5%** |
+| Cost relative to majority voting | **4%** |
+| Share captured by fixed 3-rollout majority voting | **48%** |
+| m = 5: parity with 64-vote majority voting, using | **11% of its rollouts** |
+| Coverage | 15 benchmarks, 8 models from 4B to 120B parameters, 4 model families, 3 architectures |
+
+Two numbers deserve emphasis because they explain the headline rather than just restating it. The **2.64** is the mechanism in one number: most questions settle in two draws, so the average stays near two even though hard questions draw more. And the **48%** is the control that proves the adaptivity matters: fixed 3-rollout voting uses slightly more compute than F2R and captures far less of the gain, because it spends its third vote everywhere, including on questions that were already settled, instead of spending it only where the answers still disagree.
+
+The honest caveat is that the abstract reports averages, not the distribution. A 2.64 average across 15 benchmarks and 8 models does not say F2R costs 2.64 rollouts on every benchmark and every model, and the abstract does not break the numbers down by benchmark, so this entry does not either.
+
+## Implementation Sketch
+
+The core loop, simplified. There is no model call in the loop beyond sampling; the rule is pure bookkeeping around whatever sampler you already use:
+
+```python
+def f2r(question, model, m=2):
+    """Adaptive majority voting: stop at the m-th repeat.
+
+    question: the prompt to answer
+    model:    any sampler that returns one rollout per call
+    m:        stop when some answer has appeared m times (m=2 is F2R)
+    """
+    counts = {}
+
+    while True:
+        # 1. Draw one rollout at a time, never a batch of N.
+        answer = model.sample(question)
+
+        # 2. Tally it. The first answer to reach m wins.
+        counts[answer] = counts.get(answer, 0) + 1
+        if counts[answer] >= m:
+            return answer
+```
+
+The two parameters that matter are the ones the simulation exposes: how concentrated the model's answers are (the top answer's probability), and the repeat threshold m. Everything else is the cost of stopping on a coincidence.
+
+## Where This Sits
+
+F2R belongs to the test-time compute family, and it is the cheapest member of it. [Test-time training](/idea/test-time-training-long-context/) buys extra computation by letting the weights move at inference; F2R buys it by spending samples, and only until an answer repeats, without touching the weights at all. Both start from the same diagnosis, that one forward pass is not enough serial computation, and they spend the extra budget in opposite places.
+
+It also sits next to [verifiable rewards](/idea/verifiable-rewards/): majority voting is the aggregation step that a verifier can replace or augment, and F2R is the cheapest way to run that step. If you have a verifier, you may not need the vote at all; if you do not, F2R is the vote at 4% of the price.
