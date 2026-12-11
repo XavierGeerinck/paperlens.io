@@ -214,5 +214,6 @@ Modern architectures exhibit flat regions due to:
 - [Karpathy's nano-chat implementation](https://github.com/karpathy) (uses eps=1e-10)
 - [Adam Optimizer Original Paper](https://arxiv.org/abs/1412.6980)
 - [Discussion on epsilon's role in flat landscapes](https://sifal.social/)
+- [MintZero](/idea/mintzero/): removes the step barrier that makes GPUs wait on the optimizer update, by moving optimizer updates to the host CPU and running them asynchronously.
 
 **Experiment yourself**: Run the interactive simulation below to see how epsilon changes Adam's trajectory through flat loss canyons.
