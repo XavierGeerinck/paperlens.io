@@ -45,7 +45,7 @@ readTime: "Xm"
 tags:
   - Tag1
   - Tag2
-coverImage: https://picsum.photos/seed/<slug>/800/600?grayscale
+coverImage: /covers/<slug>.jpg
 simulation: IdeaName
 pdfUrl: https://arxiv.org/pdf/xxxx.xxxxx # Optional: Research paper PDF
 webUrl: https://example.com/project       # Optional: Official project website
@@ -53,6 +53,10 @@ githubUrl: https://github.com/org/repo    # Optional: Source code repository
 featured: false
 ---
 ```
+
+### Cover Image Convention
+
+Every entry gets a unique generated cover, saved in the repo at `public/covers/<slug>.jpg` (800x600 JPEG) and referenced in frontmatter as `coverImage: /covers/<slug>.jpg`. House style: minimalist black and white editorial illustration, landscape orientation, an abstract visual metaphor of the paper's one core mechanism, high contrast, lots of negative space, subtle film grain, image fills the frame edge to edge with no white borders or margins, no text, no letters, no words. Do not use picsum.photos or other random stock photos for covers.
 
 ### URL Field Guidelines
 | Field | Use When | Tab Label |
@@ -317,7 +321,7 @@ tags:
 - Titans
 - PyTorch
 - Neuroscience
-coverImage: https://picsum.photos/seed/titan/800/600?grayscale
+coverImage: /covers/brain-mimetic.jpg
 simulation: BrainMimetic
 featured: false
 ---

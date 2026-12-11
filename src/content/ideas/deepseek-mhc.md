@@ -10,6 +10,7 @@ tags:
   - DeepSeek
   - Math
   - Scaling Laws
+coverImage: /covers/deepseek-mhc.jpg
 simulation: DeepSeekMHC
 featured: true
 pdfUrl: https://arxiv.org/pdf/2512.24880

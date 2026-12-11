@@ -11,6 +11,7 @@ tags:
   - SAEs
   - AI Safety
   - Monosemanticity
+coverImage: /covers/mapping-the-mind.jpg
 simulation: MappingTheMind
 pdfUrl: https://arxiv.org/pdf/2406.04093.pdf
 featured: true

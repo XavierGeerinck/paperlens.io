@@ -11,6 +11,7 @@ tags:
   - Jamba
   - State Space Models
   - Efficient AI
+coverImage: /covers/sub-quadratic-scaling.jpg
 simulation: SubQuadratic
 pdfUrl: https://arxiv.org/pdf/2312.00752
 featured: true

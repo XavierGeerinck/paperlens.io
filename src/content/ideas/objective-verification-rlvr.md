@@ -12,6 +12,7 @@ tags:
   - DeepSeek-R1
   - Formal Verification
   - Lean4
+coverImage: /covers/objective-verification-rlvr.jpg
 simulation: ObjectiveVerifier
 pdfUrl: https://arxiv.org/pdf/2501.12948 # DeepSeek-R1 Paper
 featured: true

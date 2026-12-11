@@ -11,6 +11,7 @@ tags:
   - Titans
   - PyTorch
   - Neuroscience
+coverImage: /covers/brain-mimetic.jpg
 simulation: BrainMimetic
 featured: false
 ---

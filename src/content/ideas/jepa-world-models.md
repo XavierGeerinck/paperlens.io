@@ -11,6 +11,7 @@ tags:
   - LeCun
   - Self-Supervised Learning
   - World Models
+coverImage: /covers/jepa-world-models.jpg
 simulation: JEPASimulation
 pdfUrl: https://arxiv.org/pdf/2301.08243.pdf
 featured: true

@@ -12,6 +12,7 @@ tags:
   - DeepSeek-R1
   - GRPO
   - AI Safety
+coverImage: /covers/verifiable-rewards.jpg
 simulation: RLVR
 pdfUrl: https://arxiv.org/pdf/2501.12948
 featured: true

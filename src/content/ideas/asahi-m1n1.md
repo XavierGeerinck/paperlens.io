@@ -12,6 +12,7 @@ tags:
   - Reverse Engineering
   - Apple Silicon
   - ARM64
+coverImage: /covers/asahi-m1n1.jpg
 simulation: AsahiM1n1
 githubUrl: https://github.com/AsahiLinux/m1n1
 featured: false

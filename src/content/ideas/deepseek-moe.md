@@ -11,6 +11,7 @@ tags:
   - MoE
   - Sparse-Models
   - Machine-Learning
+coverImage: /covers/deepseek-moe.jpg
 simulation: DeepSeekMoE
 pdfUrl: https://arxiv.org/pdf/2412.19437
 featured: true

@@ -12,6 +12,7 @@ tags:
   - Core War
   - Sakana AI
   - Cybersecurity
+coverImage: /covers/digital-red-queen.jpg
 simulation: DigitalRedQueen
 pdfUrl: https://arxiv.org/pdf/2601.03335
 featured: true

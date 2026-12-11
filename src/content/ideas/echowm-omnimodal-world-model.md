@@ -15,6 +15,7 @@ tags:
   - Video Generation
   - Audio Generation
   - Autoregressive
+coverImage: /covers/echowm-omnimodal-world-model.jpg
 simulation: EchoWM
 pdfUrl: https://arxiv.org/pdf/2608.23189
 featured: true

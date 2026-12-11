@@ -15,6 +15,7 @@ tags:
   - Gemma 3
   - Recurrence
   - Test-Time Scaling
+coverImage: /covers/recirculation-inference-time-recurrence.jpg
 simulation: Recirculation
 pdfUrl: https://arxiv.org/pdf/2608.17981
 featured: true

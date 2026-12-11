@@ -13,6 +13,7 @@ tags:
   - Hashing
   - Systems
   - Long Context
+coverImage: /covers/deepseek-engram-conditional-memory.jpg
 simulation: DeepSeekEngram
 pdfUrl: https://arxiv.org/pdf/2601.07372v1
 featured: false

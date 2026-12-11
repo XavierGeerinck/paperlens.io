@@ -11,6 +11,7 @@ tags:
   - MLA
   - Transformer
   - Efficiency
+coverImage: /covers/multi-head-latent-attention.jpg
 simulation: MLASimulation
 pdfUrl: https://arxiv.org/pdf/2502.07864v1
 featured: true

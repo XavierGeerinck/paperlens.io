@@ -11,6 +11,7 @@ tags:
   - Adam
   - PyTorch
   - Training
+coverImage: /covers/adam-epsilon-optimization.jpg
 webUrl: https://sifal.social/posts/The-Epsilon-Trap-When-Adam-Stops-Being-Adam/
 simulation: AdamEpsilonSimulation
 featured: true

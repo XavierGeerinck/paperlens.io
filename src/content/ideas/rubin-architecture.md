@@ -12,6 +12,7 @@ tags:
   - HBM4
   - Vera-CPU
   - Infrastructure
+coverImage: /covers/rubin-architecture.jpg
 simulation: RubinArchitecture
 pdfUrl: https://s201.q4cdn.com/141608511/files/doc_downloads/2025/03/GTC2025_Keynote.pdf
 featured: true

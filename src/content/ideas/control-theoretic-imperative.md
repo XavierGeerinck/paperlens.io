@@ -12,6 +12,7 @@ tags:
   - AGI
   - System 2
   - JEPA
+coverImage: /covers/control-theoretic-imperative.jpg
 simulation: ControlTheoretic
 featured: true
 ---
