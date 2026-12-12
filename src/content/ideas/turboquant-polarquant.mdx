@@ -135,3 +135,5 @@ The rotation is the only non-trivial addition to a standard quantization kernel,
 TurboQuant and PolarQuant sit inside a broader 2024–2025 trend: *geometry-first quantization*. The template is "apply a structured transform that makes the distribution nice, then quantize naively." **QuaRot** and **SpinQuant** apply the same idea to weight quantization, using Hadamard rotations to suppress outliers before INT4 weight quantization. PolarQuant is the most refined instance yet: it doesn't just suppress outliers, it makes the post-transform distribution *so* well-characterised that the codec's parameters become data-independent.
 
 The practical upshot: near-lossless quantization is a *solved problem* for data that can be rotated into isotropy. The remaining open question is which classes of real embeddings fail this assumption — and so far, KV caches do not seem to be among them.
+
+See also [AuthorityKV](/idea/authoritykv/): quantization asks how few bits a cached vector needs, while AuthorityKV asks which tokens may leave the cache at all, because score-based eviction can reverse instruction authority.

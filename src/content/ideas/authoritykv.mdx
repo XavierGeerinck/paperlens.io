@@ -1,0 +1,135 @@
+---
+title: "AuthorityKV: KV-Cache Compression Can Reverse Who the Model Obeys"
+subtitle: "Compressing the KV cache reversed 2,055 of 7,200 correct decisions. AuthorityKV keeps protected spans first and removes 91% of reversals at the same budget."
+date: 2026-12-12
+status: RESEARCH
+category: paper
+impact: "91% of Authority Reversals Removed"
+readTime: "8m"
+tags:
+  - AuthorityKV
+  - KV Cache Compression
+  - Instruction Hierarchy
+  - Prompt Injection
+  - LLM Inference
+  - System Prompt
+coverImage: /covers/authoritykv.jpg
+simulation: AuthorityKV
+pdfUrl: https://arxiv.org/pdf/2612.14376
+featured: false
+---
+
+## Executive Summary
+
+KV-cache compression is sold as a memory optimisation. Keep the tokens a scorer finds most recent or most salient, evict the rest, and the model answers the same question with a smaller cache. That story assumes a prompt is a flat list of tokens. It is not.
+
+A prompt has an authority order. System and developer instructions must override conflicting text from users, tools, and retrieved documents. **AuthorityKV** (Xingjian Zhang, [arXiv:2612.14376](https://arxiv.org/abs/2612.14376)) shows that compression can silently break that order, and fixes it with one rule at an unchanged budget: protected spans are kept first, demoted spans are evicted first, and the original scorer ranks everything in between.
+
+The failure has a name in the paper: a **compression-induced authority reversal**. The model follows the governing instruction with its full cache, then follows the conflicting lower-authority instruction once the cache is compressed. Across three instruction-tuned models, three widely used compressors reverse **2,055 of 7,200** decisions that the uncompressed models get right. That is 28.5% by simple division of the abstract's own numbers. With only the chat roles and source provenance an orchestrator already holds, AuthorityKV removes **91%** of those reversals. With a sentence-level injection detector and no annotation, **97%**. With annotated span boundaries, all of them.
+
+The idea is one sentence: a cache budget is also an authority budget, so spend it in authority order before you spend it on salience.
+
+## The Problem: The Scorer Does Not Know Who Is in Charge
+
+A score-based compressor answers one question: which tokens look useful? Recency and salience are reasonable proxies for usefulness. They are terrible proxies for authority, for a structural reason. The governing instruction usually sits early in the prompt, which makes it old. The conflicting instruction from a tool result or a retrieved document usually sits late, which makes it recent, and it is often phrased to be salient. The scorer is not malfunctioning when it keeps the conflict and evicts the rule. It is doing exactly what it was asked to do, on a prompt where the thing that matters most is the thing that looks least useful.
+
+That is the intersection trap. Instruction hierarchy is reasonable on its own. Cache compression is reasonable on its own. Put them together and the memory optimisation quietly becomes a security decision, made by a recency score, with no error and no warning. The model still produces a fluent answer. It just obeys a different principal.
+
+The comfortable theory is that compression trades a little quality for a lot of memory. The honest version is that it can trade away who the model takes orders from, and quality metrics will not necessarily notice, because the answer can stay well formed while its governing instruction changes.
+
+## The Mechanism: Authority First, Salience Second
+
+AuthorityKV is training-free and plugs into any score-based compressor at an unchanged budget. It does not replace the scorer. It puts a fence around it:
+
+- **Protected spans are kept first.** The governing instructions get their cache slots before salience gets a vote.
+- **Demoted spans are evicted first.** Lower-authority conflicting text loses its slots before ordinary context does.
+- **The original scorer ranks everything in between.** Whatever budget remains is spent exactly as the compressor would have spent it.
+
+```mermaid
+flowchart LR
+    P["Prompt spans<br/>(system, developer, user,<br/>tool, retrieved)"] --> T{"Authority tier"}
+    T -->|"protected"| K["Keep first"]
+    T -->|"demoted"| E["Evict first"]
+    T -->|"in between"| S["Original scorer<br/>ranks by recency<br/>or salience"]
+    K --> B["Compressed cache<br/>(same budget)"]
+    S --> B
+    E -.->|"slots freed"| B
+    style K fill:#0f766e,stroke:#14b8a6,color:#fff
+    style E fill:#7f1d1d,stroke:#f87171,color:#fff
+    style B fill:#1e3a5f,stroke:#38bdf8,color:#fff
+```
+
+The interesting part is how little information the rule needs. The 91% figure uses only chat roles and source provenance, metadata the orchestrator already holds before the prompt is assembled. No annotation, no new model, no extra budget. The remaining reversals are the ones where role and provenance alone do not mark the boundary cleanly, which is why a sentence-level injection detector lifts removal to 97%, and annotated span boundaries remove all of them. Read that progression as a price list for metadata quality: the better you know where the governing text ends and the untrusted text begins, the fewer reversals survive.
+
+The simulation below is a toy of this mechanism, not of the paper's experiments. It invents token scores, compresses a prompt under a budget you control, and shows which spans survive with and without the authority rule. The paper's measured numbers are in this entry.
+
+## What It Costs
+
+AuthorityKV is cheap, but it is not free, and the costs are the kind that hide in metadata rather than compute:
+
+- **You must know your spans.** The rule is only as good as the tiers you feed it. Roles and provenance get 91% of the way there in the paper's setup. If your orchestrator flattens everything into one string before inference, you have thrown away the very metadata the fix needs, and you are down to detectors or annotation to recover it.
+- **Protected tokens spend budget that salience wanted.** At an unchanged budget, every protected span kept is an ordinary token evicted. The abstract reports that the same rule raises system-prompt compliance on System-IFEval and stops injected instructions on LongBench while keeping the answer in the cache, so the trade did not cost the answer in those tests. It does not follow that the trade is free at every budget. Compress hard enough and something real has to go.
+- **The evidence is bounded.** Three instruction-tuned models, three compressors, results holding on a 14B model and under two tie-breaking rules. That is a solid grid for a mechanism claim. It is not a proof for every model, every compressor, or every prompt shape, and this entry does not claim it is.
+- **It fixes compression, not injection.** AuthorityKV stops the cache from reversing an order the full-cache model already respected. If the uncompressed model follows the injected instruction anyway, there is no reversal to prevent and this rule changes nothing. It is a guard on the optimiser, not a substitute for instruction hierarchy in the model.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Decisions reversed by compression, out of decisions the uncompressed models get right | **2,055 of 7,200** |
+| Instruction-tuned models tested | **Three** |
+| Widely used compressors tested | **Three** |
+| Reversals removed with chat roles and source provenance only | **91%** |
+| Reversals removed with a sentence-level injection detector, no annotation | **97%** |
+| Reversals removed with annotated span boundaries | **All of them** |
+| Larger model the results hold on | **14B** |
+| Tie-breaking rules the results hold under | **Two** |
+| System-prompt compliance | **Raised on System-IFEval** |
+| Injected instructions | **Stopped on LongBench, answer kept in cache** |
+
+Two numbers deserve emphasis. The **2,055 of 7,200** is measured only over decisions the uncompressed models get right, so it is not a generic accuracy drop. It is a count of cases where compression alone changed who won. And the **91%** is the deployable number, because it needs no annotation pipeline: if your orchestrator knows which text came from the system, the developer, the user, a tool, or a retrieved document, you already hold the input the rule consumes.
+
+The honest caveat is that the abstract gives removal rates, not the residual risk in absolute terms for a production workload, and it does not name the models or compressors. Anyone adopting this should measure reversals on their own prompts, with their own compressor and budget, before quoting 91% to a security team.
+
+## Implementation Sketch
+
+The rule, simplified. The scorer you already have does the middle; authority decides the edges:
+
+```python
+def authority_kv(spans, budget, scorer):
+    """Keep protected first, evict demoted first, score the rest.
+
+    spans: prompt spans with an authority tier from chat roles
+           and source provenance (protected, ordinary, demoted)
+    budget: cache slots, unchanged from the base compressor
+    scorer: the original recency or salience scorer
+    """
+    protected = [s for s in spans if s.tier == "protected"]
+    ordinary = [s for s in spans if s.tier == "ordinary"]
+    demoted = [s for s in spans if s.tier == "demoted"]
+
+    # 1. Governing instructions claim their slots first.
+    kept = list(protected)
+
+    # 2. The original scorer ranks everything in between.
+    ordinary.sort(key=scorer, reverse=True)
+    kept += ordinary[: max(0, budget - len(kept))]
+
+    # 3. Demoted spans only survive if budget is still left over.
+    demoted.sort(key=scorer, reverse=True)
+    kept += demoted[: max(0, budget - len(kept))]
+
+    return kept[:budget]
+```
+
+The two parameters that matter are the ones the simulation exposes: how tight the budget is, and how salient the conflicting text is. AuthorityKV's claim is that neither should decide who governs.
+
+## Where This Sits
+
+AuthorityKV belongs with the KV-cache entries, but it answers a different question from the rest of the cluster. [TurboQuant and PolarQuant](/idea/turboquant-polarquant/) ask how few bits a cached vector needs. [Multi-head latent attention](/idea/multi-head-latent-attention/) asks how small the cached representation can be. AuthorityKV asks which tokens are allowed to leave at all, and it is the first entry in the cluster where the answer is a security property rather than a memory property.
+
+It also sits next to [privacy-preserving inference](/idea/privacy-preserving-llm-inference/), from the other side of the trust boundary. That entry is about who can read the prompt. This one is about who the prompt obeys after an optimiser has had its way with it. Both start from the same diagnosis: the prompt is not just data, it is a trust structure, and any system that treats it as a flat list of tokens will eventually break the structure it cannot see.
+
+If you compress a cache, you are choosing what the model remembers. Choose in authority order first, or the scorer will choose for you.
