@@ -131,3 +131,5 @@ The through-line is that decoding is now where the efficiency argument is won or
 - **The spread behind the average.** The abstract reports 9.9x on average across three looped transformers and seven benchmarks. Whether the speedup holds on other looped architectures, and on which kinds of task it is largest, is not something the abstract answers.
 - **How acceptance varies.** Mean acceptance above 16 tokens is the headline mechanism, but the abstract does not say how it varies with draft depth or task. The tradeoff between a cheaper, shallower draft and a more accurate, deeper one is the design decision this paper opens up, not one it closes.
 - **The depth gap.** As loop counts grow, the gap between a shallow draft and a full-depth target grows with them. Whether shallow self-drafting keeps working as models loop deeper is the question that decides how far this idea scales.
+
+See also [Sophon-Realtime v2](/idea/sophon-realtime-v2/): LoopMax attacks latency by making decoding cheaper, while Sophon-Realtime v2 attacks it by separating when speech starts from when the answer may commit.

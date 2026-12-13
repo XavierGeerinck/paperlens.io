@@ -1,0 +1,133 @@
+---
+title: "Sophon-Realtime v2: Speak Early, Commit Late"
+subtitle: "A voice model that talks while it thinks, but may not state a verdict or number until its private reasoning supports it: 83.1% to 97.6% spoken accuracy."
+date: 2026-12-13
+status: RESEARCH
+category: paper
+impact: "Spoken Accuracy 83.1% to 97.6%"
+readTime: "8m"
+tags:
+  - Sophon-Realtime v2
+  - Full-Duplex Voice Model
+  - Commitment Policy
+  - Anchor Producer
+  - Thinking While Speaking
+  - Big Bench Audio
+coverImage: /covers/sophon-realtime-v2.jpg
+simulation: SophonRealtimeV2
+pdfUrl: https://arxiv.org/pdf/2612.12517
+featured: false
+---
+
+## Executive Summary
+
+A voice assistant has two clocks, and they do not agree. It must start replying within a second, because silence reads as failure. A hard question needs seconds of reasoning, because a fast wrong answer is worse than a slow right one. Most realtime systems pick a clock and pay for it: answer directly and guess, or think first and leave dead air.
+
+**Sophon-Realtime v2** (Jie Jin and co-authors, [arXiv:2612.12517](https://arxiv.org/abs/2612.12517)) refuses the choice by splitting the job the way live news does. A single 27B model on one GPU plays three roles at once: it judges when the user has finished, it reasons privately from the user's audio as an executive producer (EP), and it speaks as the anchor, clause by clause, reading whatever reasoning has arrived.
+
+The load-bearing rule is not the split. It is the **commitment policy**: the anchor may talk freely, but it may not state a verdict or a number until the EP supports it. On the same weights and 1,000 Big Bench Audio questions, with thinking while speaking already in place, that policy alone raises the accuracy of the spoken answer from **83.1% to 97.6%** and cuts retractions from **11.6% to 2.2%**, for **0.34 s** of extra delay to the first sound.
+
+The idea in one sentence: separate when speech starts from when the answer is allowed to commit, and most of the latency argument disappears.
+
+## The Problem: A Spoken Answer Cannot Be Edited
+
+Text interfaces hide a luxury. A model can stream tokens, revise its plan mid-sentence, and the reader mostly sees the final shape. Speech has no such mercy. Once a verdict is heard, it can only be retracted, and a retraction is not a correction in the user's head. It is evidence the system did not know what it was saying.
+
+That is why the central question in this paper is not how fast the model thinks. It is **when a spoken utterance may commit to an answer**. Answering directly commits at the first clause, before reasoning has had a chance to object. Thinking first commits late and correctly, at the price of silence the user has to sit through. Both treat the start of speech and the moment of commitment as the same event. They are not, and conflating them is the design error.
+
+The numbers show the cost of each conflation. Against answering directly, the full anchor and EP structure raises Big Bench Audio from **52.7% to 97.6%**, with gains of **+40 to +51 points** in each question type. Against thinking first, it speaks **4.4 s** earlier. Neither baseline is stupid. Each is what you get when one clock is allowed to rule the other.
+
+## The Mechanism: Anchor, Executive Producer, Commitment Policy
+
+The architecture has three parts, and only one of them is the trick.
+
+- **The EP reasons privately.** It works from the user's audio on the facts, figures and conclusions, in parallel with speech, not before it.
+- **The anchor speaks clause by clause.** It reads whatever reasoning has arrived before each clause, so the reply is assembled from a moving feed rather than a finished plan.
+- **The commitment policy gates the verdict.** The anchor can set up the question, describe what is being checked, and keep the programme flowing. It cannot state a verdict or a number until the EP supports it.
+
+```mermaid
+flowchart LR
+    U["User audio"] --> J{"User finished?"}
+    J --> EP["Executive producer<br/>reasons privately"]
+    J --> A["Anchor<br/>speaks clause by clause"]
+    EP -->|"reasoning so far"| A
+    EP --> G{"Commitment policy<br/>verdict or number<br/>supported?"}
+    G -->|"no"| F["Keep talking<br/>without committing"]
+    F --> A
+    G -->|"yes"| V["State the verdict"]
+    A --> V
+    style EP fill:#1e3a5f,stroke:#38bdf8,color:#fff
+    style G fill:#7c2d12,stroke:#fb923c,color:#fff
+    style V fill:#0f766e,stroke:#14b8a6,color:#fff
+```
+
+The second mechanism is **pacing**. The anchor writes its next clause only when the queued speech is about to run out. That holds its output to the speed of speech and leaves the compute to the EP. This matters more than it sounds: a language model writes far faster than anyone speaks, so an unpaced anchor would race ahead of the reasoning it is supposed to be reading, and commit by momentum. Pacing is what makes the commitment policy enforceable in time rather than in principle.
+
+The simulation below is a toy of this timing mechanism, not of the paper's experiments. It invents a reasoning time and a clause length, then shows when each strategy makes its first sound, when it commits, and whether the commitment was supported. The paper's measured numbers are in this entry.
+
+## What It Costs
+
+Speak early, commit late is a scheduling rule, and scheduling rules have failure modes of their own:
+
+- **Filler is a finite resource.** The anchor needs something true and useful to say while the EP works. On a question where there is no honest setup, or where reasoning runs long, the choice returns: dead air, or commit unsupported. The policy moves the cliff, it does not remove it.
+- **The gate is only as good as the support check.** The abstract reports the policy's effect, not a guarantee that supported means correct. The residual numbers say this plainly: retractions fall to 2.2%, not to zero, and 14 questions were lost while 159 were corrected. A commitment policy trades some right answers for far fewer wrong commitments. That trade is the point, but it is a trade.
+- **One model, three jobs, one GPU.** The 27B model judges turn-taking, reasons and speaks on a single GPU, and the released system is 29B. Sharing weights and compute between the anchor and the EP is what makes this deployable, and it is also where contention will show up first under load. Pacing leaves compute to the EP by design, which is an admission that the budget is real.
+- **The evidence is benchmark-shaped.** Big Bench Audio, VoiceBench BBH and MMSU are the reported ground. The abstract does not claim the same gains for open-ended conversation, interruptions mid-answer, or languages beyond the evaluation. Anyone shipping this should measure retractions on their own traffic, because retraction rate is the metric the mechanism actually moves.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Commitment policy alone, spoken accuracy on 1,000 Big Bench Audio questions, same weights | **83.1% to 97.6%** |
+| Retractions under the policy | **11.6% to 2.2%** |
+| Questions corrected, and lost, by the policy | **159 corrected, 14 lost** |
+| Extra delay to the first sound from the policy | **0.34 s** |
+| Full structure versus answering directly, Big Bench Audio | **52.7% to 97.6%** |
+| Gain in each question type | **+40 to +51 points** |
+| VoiceBench BBH, full structure versus answering directly | **68.0 to 88.5** |
+| MMSU, full structure versus answering directly | **59.2 to 82.3** |
+| Earlier speech than thinking first | **4.4 s** |
+| Model and hardware for the three roles | **Single 27B model, one GPU** |
+| Released system, judged on the audio it actually speaks | **29B, 97.1%** |
+
+Two numbers deserve emphasis. The **83.1% to 97.6%** is the cleanest claim in the abstract, because thinking while speaking was already in place and the weights did not change. The only thing added was a rule about what the anchor is allowed to say. And the **0.34 s** is the honest price tag: the policy is not free, it delays the first sound slightly, and the paper reports the delay instead of hiding it inside an average.
+
+The released 29B system scores 97.1% judged on the audio it actually speaks, above every OpenAI realtime model on the public leaderboard, per the abstract. Weights, code and evaluation scripts are released under Apache-2.0.
+
+## Implementation Sketch
+
+The policy, simplified to its decision rule. The anchor may always talk. It may commit only on support:
+
+```python
+def next_clause(anchor, ep, queued_speech_seconds):
+    """Speak early, commit late.
+
+    anchor: writes the next spoken clause
+    ep: private reasoning, updated from the user's audio
+    queued_speech_seconds: speech already queued to play
+    """
+    # Pacing: write only when queued speech is about to run out,
+    # so the anchor cannot outrun the reasoning it reads.
+    if queued_speech_seconds > clause_seconds:
+        return None
+
+    reasoning = ep.reasoning_so_far()
+
+    # Commitment policy: no verdict, no number, until supported.
+    if ep.supports_verdict(reasoning):
+        return anchor.write_clause(reasoning, may_commit=True)
+
+    return anchor.write_clause(reasoning, may_commit=False)
+```
+
+The two parameters that matter are the ones the simulation exposes: how long reasoning actually needs, and how much honest filler the anchor has before it runs out. The policy's claim is that neither should force an early verdict.
+
+## Where This Sits
+
+Sophon-Realtime v2 is a latency paper that is not really about speed. [LoopMax](/idea/loopmax/) attacks latency by making decoding cheaper, drafting ahead so the expensive pass is amortised. This paper attacks latency by reordering obligations: speech first, commitment when earned. One changes the cost of tokens. The other changes what the tokens are allowed to claim.
+
+It also belongs next to [AuthorityKV](/idea/authoritykv/), from the other side of the same instinct. AuthorityKV says a cache optimiser must not silently reverse who the model obeys. The commitment policy says a latency optimiser must not silently decide when the model is allowed to be sure. Both are guardrails on an optimisation that looks purely mechanical until you notice it is making a semantic decision.
+
+If your system speaks before it knows, decide what it may say before it knows. Otherwise the first clause decides for you.
