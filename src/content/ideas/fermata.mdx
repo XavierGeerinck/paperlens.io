@@ -1,0 +1,142 @@
+---
+title: "Fermata: Robot Policies Know What to Do, Not When"
+subtitle: "Action chunking leaks the departure after a wait into training, so robot policies guess when to move. Fermata stops early departures, 10% to 27-34%."
+date: 2026-12-14
+status: RESEARCH
+category: paper
+impact: "Long-pause success 10% to 27-34%"
+readTime: "8m"
+tags:
+  - Fermata
+  - CollaParte
+  - Robot Policies
+  - Action Chunking
+  - Action Leakage
+  - Bimanual Robots
+coverImage: /covers/fermata.jpg
+simulation: Fermata
+pdfUrl: https://arxiv.org/pdf/2612.17541
+featured: false
+---
+
+## Executive Summary
+
+A robot arm waiting for a handover has one job: do nothing, until the partner is ready. Current policies fail at exactly that. Not because they cannot do the task, but because they leave early.
+
+Hyeongmin Lee and co-authors ([arXiv:2612.17541](https://arxiv.org/abs/2612.17541)) built **CollaParte**, a benchmark from bimanual demonstrations where the two arms no longer share one policy. The learned policy controls the left arm. The right arm is the partner: same role, same trajectory, different timing. It pauses, or moves slower, or faster.
+
+When the partner takes a long pause where the left arm must wait, the success rate of pi-0.5 falls from **46% to 10%**. Hold the same policy still until the partner is ready, and it recovers its full **46%**. The policy knows what to do. It does not know when.
+
+The mechanism has a name: **action leakage in action chunking**. The fix, **Fermata**, is three simple remedies that prevent early departures. Each more than doubles success under long pauses, from **10% to between 27% and 34%**. On a physical bimanual robot, one remedy raises success under an **8 s** pause from **22% to 50%**.
+
+## The Problem: Demonstrations Teach a Clock
+
+Imitation learning copies demonstrations. That includes their timing, whether you wanted it copied or not.
+
+In a demonstration, a wait lasts as long as it lasts. The partner arrives, the arm departs. A policy trained on many such episodes can learn two very different rules. The good rule is conditional: depart when the partner is ready. The cheap rule is a clock: depart after roughly the usual wait. Both fit the training data. Only one survives a partner who is late.
+
+CollaParte is designed to separate those rules. It keeps the partner's role and trajectory fixed and changes only the timing, by pausing or by moving slower or faster. If the policy had learned the conditional rule, timing shifts would cost little. They cost most of the success rate. That is the tell: the policy learned the demonstration's clock, not the partner's state.
+
+This is not a perception failure, and the held-still result proves it. Freeze the policy until the partner is ready and success returns to **46%**, the unshifted number. The arm, the task knowledge, and the departure itself were fine all along. The only broken component was the decision of when to stop waiting.
+
+## The Mechanism: Action Leakage in Action Chunking
+
+Action chunking means the policy predicts a chunk of future actions at once, not just the next step. That is normally a strength. Here it is the leak.
+
+While a policy waits, the chunk it learns to predict already contains the departure that follows the wait. So during training, the target for a waiting state includes, a little further along the chunk, the motion of leaving. The policy is supervised, at every waiting moment, by a future in which it has already departed on schedule.
+
+Read that as an engineer. The label contains the answer to a question the policy should be asking its sensors. When do I leave? The chunk says: soon, at the usual time. So the policy learns to guess when to move on instead of waiting for its partner. The authors' phrasing is exact: it learns to guess.
+
+```mermaid
+flowchart LR
+    D["Demonstration<br/>wait, then depart"] --> C["Action chunk<br/>wait plus departure<br/>in one target"]
+    C --> P["Policy learns<br/>depart on schedule"]
+    P --> E["Partner pauses longer"]
+    E --> X["Early departure<br/>46% to 10%"]
+    C --> F{"Fermata<br/>remove the leak"}
+    F --> R["Replace departure<br/>with held waiting pose"]
+    F --> M["Mask departure<br/>from the loss"]
+    F --> W["Hold with a learned<br/>wait detector"]
+    R --> S["Depart when ready<br/>10% to 27-34%"]
+    M --> S
+    W --> S
+    style C fill:#7c2d12,stroke:#fb923c,color:#fff
+    style X fill:#7f1d1d,stroke:#f87171,color:#fff
+    style S fill:#0f766e,stroke:#14b8a6,color:#fff
+```
+
+The simulation below is a toy of this timing mechanism, not of the paper's experiments. It invents a demonstration wait and a partner pause, then shows when each strategy departs and by how much it leaves early. The paper's measured numbers are in this entry.
+
+## The Fix: Three Ways to Stop an Early Departure
+
+Fermata is not one trick. It is three remedies aimed at the same leak, from three sides:
+
+- **Replace the leaked departure with the held waiting pose.** The chunk target during a wait no longer contains the departure. It contains staying. The label stops answering the timing question.
+- **Mask the departure from the loss.** The departure can stay in the chunk, but it earns no gradient while the policy is waiting. The policy is not rewarded for predicting when it will leave.
+- **Hold the arm with a learned wait detector.** Leave the policy alone and gate it: a detector decides the arm is in a wait and holds it until the partner is ready.
+
+Each remedy more than doubles the success rate of pi-0.5 under long pauses, from **10% to between 27% and 34%**. On a physical bimanual robot, replacing the departure with the held waiting pose raises success under an **8 s** pause from **22% to 50%**.
+
+Note what none of these do. None adds demonstrations of slow partners. None makes the policy smarter about the task. They remove a supervision signal that should never have been there, or they refuse to act on it. The cheapest fix in robotics is often deleting the wrong label.
+
+## What It Costs
+
+The honest version has limits, and the abstract's numbers state them plainly:
+
+- **Recovery is partial.** Fermata reaches **27% to 34%** under long pauses, against **46%** unshifted and **46%** held still. Preventing early departures closes much of the gap, not all of it. Something else also degrades when timing shifts, and this paper does not claim to have found all of it.
+- **A wait detector is a new failure surface.** Hold too eagerly and the arm freezes when it should move. The abstract reports the detector as one of three remedies, not as a guarantee. Any gate needs its own false-hold rate measured on real traffic.
+- **Masking and replacing throw away information.** The departure in the chunk is also how the policy prepares a smooth exit from a wait. Removing it trades timing honesty against departure quality. The measured trade favours honesty, in this benchmark, by a wide margin.
+- **The evidence is bimanual.** CollaParte is built from bimanual demonstrations, one learned arm and one partner arm. A human partner is less predictable than a replayed trajectory with shifted timing. The mechanism should transfer, because the leak is in the training target, but the abstract does not claim human-partner numbers.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| pi-0.5 success, long partner pause at a wait point | **46% to 10%** |
+| Same policy, held still until the partner is ready | **Full 46% recovered** |
+| Each Fermata remedy, pi-0.5 under long pauses | **10% to between 27% and 34%** |
+| Physical bimanual robot, held-pose remedy, 8 s pause | **22% to 50%** |
+
+Two numbers carry the argument. The **46% to 10%** collapse under a pure timing change, with trajectory and role unchanged, isolates timing as the failure. And the **full 46%** recovery when held still isolates it further: no new skill was needed, only permission to wait. Fermata's **27% to 34%** is what you get when you fix the training signal instead of freezing the arm by hand.
+
+## Implementation Sketch
+
+The leak, and the three remedies, simplified to the training target. During a wait, the chunk should not supervise the departure:
+
+```python
+def chunk_target(demo_chunk, waiting, remedy):
+    """Build the supervised action chunk for one training step.
+
+    demo_chunk: actions from the demonstration, wait then departure
+    waiting: True while the partner is not ready
+    remedy: "replace", "mask", or None for the leaky baseline
+    """
+    if not waiting:
+        return demo_chunk, [1.0] * len(demo_chunk)
+
+    if remedy == "replace":
+        # The target during a wait is staying, not leaving on schedule.
+        held = [demo_chunk[0]] * len(demo_chunk)
+        return held, [1.0] * len(demo_chunk)
+
+    if remedy == "mask":
+        # Keep the chunk, but the departure earns no gradient.
+        weights = [1.0 if is_wait_pose(a) else 0.0 for a in demo_chunk]
+        return demo_chunk, weights
+
+    # Baseline: the chunk leaks the departure, and the policy
+    # learns the demonstration clock instead of the partner.
+    return demo_chunk, [1.0] * len(demo_chunk)
+```
+
+The third remedy sits at runtime instead: a learned wait detector holds the arm until the partner is ready, whatever the chunk says. The simulation exposes the two quantities that decide whether any of this matters: how long the partner actually pauses, and how long the demonstrations taught the policy to wait.
+
+## Where This Sits
+
+Fermata is a timing paper, and it belongs next to [Sophon-Realtime v2](/idea/sophon-realtime-v2/). That entry separates when speech starts from when an answer may commit. This one separates what an arm does from when it may stop waiting. In both, the failure looks like a capability problem and is actually a scheduling rule learned by accident.
+
+It also cuts against a comfortable assumption in the catalogue's robot entries, such as [DreamZero](/idea/dreamzero-world-action-models/): that better world models and bigger policies are the bottleneck. Here the bottleneck was a label. The policy had the skill. The training target taught it to leave before its partner arrived.
+
+If your system waits for another system, check what your training data says during the wait. It may be teaching a clock, and clocks do not wait for anyone.
