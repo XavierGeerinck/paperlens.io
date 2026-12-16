@@ -1,0 +1,122 @@
+---
+title: "EfficientJev: The Order of Options Is a Hidden Vote"
+subtitle: "Typed decisions are fast but biased by option order. EfficientJev cancels most of that bias with O(log K) balanced layouts, at 1.3 to 3.8x lower latency."
+date: 2026-12-15
+status: RESEARCH
+category: paper
+impact: "Order Bias Cut With O(log K) Layouts"
+readTime: "7m"
+tags:
+  - EfficientJev
+  - Typed Decisions
+  - LLM Agents
+  - Option Order Bias
+  - Binary Balanced Layouts
+  - Meta
+coverImage: /covers/efficientjev.jpg
+simulation: EfficientJev
+pdfUrl: https://arxiv.org/pdf/2612.17597
+featured: false
+---
+
+## Executive Summary
+
+An agent that must choose between options does not have to generate an answer. It can score the options directly, in one prefill pass, and pick the winner. That is a **typed decision**, and it is fast. It also has a quiet flaw: the score depends on where each option sits in the list.
+
+Hyesung Jeon and co-authors ([arXiv:2612.17597](https://arxiv.org/abs/2612.17597)) call the fix **EfficientJev**. The obvious cure for order bias is to score the same options in many different orders, called **Layouts**, and average. The problem is arithmetic: for K options there are up to **K!** orders, and cost grows in proportion to the number of Layouts you actually run.
+
+EfficientJev's claim is that you do not need anything close to all of them. A **Binary Balanced Layout** set largely reduces the order bias with only **O(log K)** Layouts. No post-training, no calibration data. Across **16 models and 18 benchmarks**, it reports higher accuracy than prior work at **1.3 to 3.8x lower latency**, and it matches or exceeds reasoning on most models at **8.5 to 156x lower latency**.
+
+The order of your options is a hidden vote. This paper counts it, then cancels it cheaply.
+
+## The Problem: Fast Scoring, Biased by Position
+
+Generation is slow because it is sequential. Scoring is fast because the model reads the context and the options once and assigns each option a score. For an agent making frequent decisions in a changing context, that difference is the whole design.
+
+But a score that changes when you shuffle the list is not measuring the option. It is measuring the option plus its position. Shuffle the same options and a different one can win, with the context, the model, and the options all unchanged. Any system that treats that winner as a decision has outsourced part of the decision to whoever ordered the list.
+
+Permutation averaging is the honest fix: score under several Layouts, average each option's scores, and let position effects cancel. It works, and it bills you per Layout. Full coverage is K! Layouts for K options, which stops being a plan very quickly. So the real question is not whether to average. It is how few Layouts still cancel the bias.
+
+## The Mechanism: Balance the Exposure, Not the Permutations
+
+The insight is that cancellation does not require enumerating orders. It requires balancing exposure. If each option spends a balanced share of Layouts in the positions the scorer favours and the positions it penalises, the position term averages toward the same value for everyone, and what remains is the option itself.
+
+Binary Balanced Layouts are a construction for that balance with only **O(log K)** Layouts. Read the name literally: binary, because each Layout splits options into two groups, and balanced, because across the set each option lands on both sides in a controlled way. Logarithmic growth is the point. Doubling the number of options adds roughly one Layout, not a factorial explosion.
+
+```mermaid
+flowchart LR
+    C["Context plus<br/>K options"] --> S1["Score in<br/>one Layout"]
+    S1 --> B["Winner reflects<br/>option plus position"]
+    C --> L["Binary Balanced<br/>Layout set<br/>O(log K) Layouts"]
+    L --> A["Average scores<br/>across Layouts"]
+    A --> W["Position term cancels<br/>option decides"]
+    L --> X["Cross-Layout KV reuse<br/>plus sparse inference"]
+    X --> F["1.3 to 3.8x lower latency<br/>higher accuracy"]
+    style B fill:#7f1d1d,stroke:#f87171,color:#fff
+    style W fill:#0f766e,stroke:#14b8a6,color:#fff
+    style F fill:#0f766e,stroke:#14b8a6,color:#fff
+```
+
+Two further pieces squeeze latency for whatever Layout set you run. **Cross-Layout KV reuse** approximates the full Layout set from a few exact Layouts, reusing key-value cache work instead of recomputing it per order. **Permutation-aware sparse inference** reduces the cost of scoring each Layout. The abstract presents both as extensions: they lower latency further, but the load-bearing idea is the balanced set. If the Layouts were not balanced, faster scoring would just produce a biased answer sooner.
+
+The simulation below is a toy of the balancing mechanism, not of the paper's experiments. It invents option qualities and a position bonus, then compares one Layout against a balanced set. The paper's measured numbers are in this entry.
+
+## What It Costs
+
+The honest version has limits, and the abstract's phrasing marks several of them:
+
+- **"Largely reduces" is not "eliminates".** The abstract claims the Binary Balanced set largely reduces order bias. Residual bias is still bias, and for a decision with a close margin it can still flip the winner. Treat the output as debiased, not pure.
+- **The extensions approximate.** Cross-Layout KV reuse approximates the Layout set from a few exact Layouts. Approximation is where accuracy quietly leaks. The reported result is higher accuracy than prior work at lower latency, which is reassuring, but it is an aggregate over **16 models and 18 benchmarks**, not a guarantee for your model and your options.
+- **Typed decisions are still a constrained interface.** Scoring a fixed option list is fast precisely because the answer must be one of the options. If the right action is not in the list, no amount of debiasing invents it. The mechanism fixes ranking within the list, nothing outside it.
+- **Latency ratios need their baselines.** **8.5 to 156x lower latency** than reasoning is a wide range, and the abstract says it matches or exceeds reasoning on most models, not all. The range itself is information: the gain depends heavily on the model and the task.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Layouts for Binary Balanced set, K options | **O(log K)**, against up to **K!** orders |
+| Models and benchmarks evaluated | **16 models, 18 benchmarks** |
+| Against prior work | **Higher accuracy at 1.3 to 3.8x lower latency** |
+| Against reasoning | **Matches or exceeds on most models, at 8.5 to 156x lower latency** |
+| Training or calibration required | **None, data-free** |
+
+Two numbers carry the argument. **O(log K)** against **K!** is the mechanism: balance replaces enumeration. And **1.3 to 3.8x lower latency with higher accuracy** is the part that should not happen if debiasing were pure overhead. It happens because the baseline was paying for Layouts that added cost without adding much cancellation.
+
+## Implementation Sketch
+
+The core loop, simplified. Score the options under each Layout in a balanced set, average per option, then decide:
+
+```python
+import math
+
+def typed_decision(context, options, score_fn):
+    """Pick an option by averaging scores over balanced Layouts.
+
+    options: the K candidate options, in the caller's order
+    score_fn: (context, ordered_options) -> one score per option,
+              returned in the order given
+    """
+    k = len(options)
+    layouts = binary_balanced_layouts(k)  # O(log K) orders, not K!
+    totals = [0.0] * k
+
+    for layout in layouts:
+        ordered = [options[i] for i in layout]
+        for position, option_index in enumerate(layout):
+            totals[option_index] += score_fn(context, ordered)[position]
+
+    averages = [total / len(layouts) for total in totals]
+    return options[max(range(k), key=lambda i: averages[i])]
+```
+
+The construction of the Layout set is the paper's contribution, and the sketch deliberately does not invent it. What the sketch shows is the shape of the contract: the caller supplies options in any order, and the decision procedure, not the caller, owns the ordering. That separation is the engineering point. If ordering can change the answer, ordering is part of the algorithm and belongs inside it, tested like everything else.
+
+## Where This Sits
+
+EfficientJev belongs next to [AuthorityKV](/idea/authoritykv/). That entry showed a cache optimiser silently reversing who the model obeys. This one shows a list ordering silently voting on what the agent chooses. In both, a mechanical choice that looks like plumbing, compression there, presentation order here, turns out to be a semantic decision.
+
+It also extends the catalogue's agent entries in a direction they do not cover. [Sophon-Realtime v2](/idea/sophon-realtime-v2/) asks when a model may commit to an answer. EfficientJev asks whether the answer it commits to was chosen by the options or by their order.
+
+If your agent picks from a list, shuffle the list and see if the pick survives. If it does not, you do not have a decision procedure. You have a coin weighted by whoever wrote the list.
