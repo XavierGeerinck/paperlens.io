@@ -133,4 +133,7 @@ AuthorityKV belongs with the KV-cache entries, but it answers a different questi
 It also sits next to [privacy-preserving inference](/idea/privacy-preserving-llm-inference/), from the other side of the trust boundary. That entry is about who can read the prompt. This one is about who the prompt obeys after an optimiser has had its way with it. Both start from the same diagnosis: the prompt is not just data, it is a trust structure, and any system that treats it as a flat list of tokens will eventually break the structure it cannot see.
 
 If you compress a cache, you are choosing what the model remembers. Choose in authority order first, or the scorer will choose for you.
+
+The same cache also holds entries that are simply wrong now, overwritten by later writes. [Delta-Softmax Attention](/idea/delta-softmax-attention/) erases those by key instead of letting them compete with their replacements, while persistent facts keep exact zero decay. Authority decides who governs. Supersession decides what is still true.
+
 The same pattern appears at decision time in [EfficientJev](/idea/efficientjev/), where the order of options in a typed decision silently votes on the winner, and a balanced set of O(log K) Layouts cancels most of that vote. Compression order and presentation order are both semantic choices wearing plumbing clothes.

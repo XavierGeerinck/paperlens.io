@@ -1,0 +1,123 @@
+---
+title: "Delta-Softmax Attention: Memory That Can Forget on Purpose"
+subtitle: "Full attention that erases overwritten facts by key, keeps persistent ones at zero decay, and shrinks 262K state 12.0x at 0.0 B/tok."
+date: 2026-12-16
+status: RESEARCH
+category: paper
+impact: "262K state shrunk 12.0x, 0.0 B/tok"
+readTime: "7m"
+tags:
+  - Delta-Softmax Attention
+  - Key-Selective Erasure
+  - Long Context
+  - KV Cache
+  - Survival-Time RoPE
+  - Qwen3.5-9B
+coverImage: /covers/delta-softmax-attention.jpg
+simulation: DeltaSoftmax
+pdfUrl: https://arxiv.org/pdf/2612.20844
+featured: false
+---
+
+## Executive Summary
+
+Long context has a memory problem that is not really about size. It is about manners. Append-only attention remembers everything, including the draft you closed and the value you overwrote three times. Decaying attention forgets, but it forgets by age, so the persistent fact you still need fades with the rubbish. Fixed-size recurrences keep the bill flat and hit a rank ceiling instead.
+
+Ping Guo and co-authors ([arXiv:2612.20844](https://arxiv.org/abs/2612.20844)) propose **Delta-Softmax Attention**, which makes full attention **key-selectively erasable**. A **thresholded cosine kernel** gives what the abstract calls exponential interference-free capacity, with **exact zero decay on co-aged facts**. Read that second clause slowly. Facts written at the same time do not fade just for being old. What gets removed is what a later key overwrites.
+
+The engineering half matters as much as the kernel. **Page-aligned erasure** and **Survival-Time RoPE** convert decay during training into physical page removal at inference. The abstract reports **0.0 B/tok** in **3:1 hybrids**, a doubled test-time scaling log-slope, and, for a frozen Qwen3.5-9B adapted with **0.38%** parameters, **54.87% versus 53.28%** against full memory on LongBench v2 inside a fixed **2048 MB** pool, while shrinking **262K** state by **12.0x** at **0.0 B/tok**.
+
+The claim is not that forgetting is good. The claim is that forgetting should be addressed by key, not by birthday.
+
+## The Problem: Three Ways to Remember Badly
+
+Each standard answer fails in a different direction, and the abstract names all three.
+
+Append-only attention grows memory linearly. Every token stays, so overwritten states stay too, competing with their replacements at read time. The cache is a complete history and an increasingly expensive one.
+
+Fixed-size recurrences cap the state and pay with capacity. The abstract calls it a strict rank ceiling: a fixed matrix can only hold so many independent associations before writes interfere with each other. The bill is flat because the memory is small, and the memory is small whether the task needs it or not.
+
+Decaying attention is the compromise that satisfies nobody. Decay by age weakens persistent facts along with stale ones. A fact does not become false because it was written early. It becomes false when something overwrites it. Age is a proxy for staleness, and like most proxies, it punishes exactly the long-lived facts long context exists to keep.
+
+So the real question is not how much to remember. It is what event should licence forgetting. Delta-Softmax answers: an overwrite, identified by key.
+
+## The Mechanism: Erasure Addressed by Key
+
+The core move is a thresholded cosine kernel. Cosine similarity measures whether two keys point in the same direction, which is the natural test for "this new write is about the same thing as that stored fact". Thresholding turns that similarity into a decision: similar enough, and the old entry is erased; not similar, and it is left alone. Erasure is selective because it is addressed, the way a database update is addressed by primary key rather than by deleting the oldest rows.
+
+Two properties follow, and both are stated in the abstract. Capacity is exponential in the interference-free sense, because near-orthogonal keys in high dimensions barely interfere, so many facts can coexist without erasing each other. And co-aged facts have exact zero decay: surviving entries do not weaken over time. In a decaying scheme, retention is a function of age. Here, retention is a function of whether anyone overwrote you.
+
+```mermaid
+flowchart LR
+    W["New write<br/>key plus value"] --> T{"Cosine to stored keys<br/>above threshold?"}
+    T -->|"yes"| E["Erase the overwritten<br/>entry"]
+    T -->|"no"| K["Keep stored facts<br/>zero decay"]
+    E --> P["Page-aligned erasure<br/>physical page removal"]
+    K --> R["Read persistent facts<br/>at full strength"]
+    P --> H["0.0 B/tok<br/>3:1 hybrids"]
+    style E fill:#7f1d1d,stroke:#f87171,color:#fff
+    style R fill:#0f766e,stroke:#14b8a6,color:#fff
+    style H fill:#0f766e,stroke:#14b8a6,color:#fff
+```
+
+Soft erasure alone would leave a familiar gap between training and serving. A model can learn to ignore a page while the system still pays to store it. **Page-aligned erasure** closes that gap by aligning what training decays with what inference can physically remove, page by page. **Survival-Time RoPE** is the positional half of the same idea: position encoding tied to how long an entry survives, so removal does not break the geometry of what remains. The abstract's phrase is precise: training decay becomes physical page removal. That conversion is where **0.0 B/tok** comes from. Removed pages cost no bytes per token because they are not there.
+
+There are two adoption paths. In native pretraining, the abstract reports solved super-rank overwriting and lower pretraining perplexity at reduced KV memory. For frozen models, **Zero-LoRA self-distillation** and **Reinforcement Learning for Selective Erasure (RLSE)** adapt Qwen3.5-9B with **0.38%** parameters. That second path is the one to watch if you run models you cannot retrain: the erasure behaviour is taught to a frozen backbone rather than baked in from scratch.
+
+The simulation below is a toy of the addressing idea, not of the paper's experiments. It invents fact keys and overwrite events, then compares append-only memory, age decay, and key-selective erasure. The paper's measured numbers are in this entry.
+
+## What It Costs
+
+The honest version has limits, and several are visible in the abstract's own phrasing:
+
+- **Erasure needs the right key.** Key-selective removal is only as good as the key geometry. If an overwrite arrives under a dissimilar key, the stale entry survives. If a distinct fact arrives under a similar key, it can erase a neighbour. The threshold is where that trade-off lives, and the abstract does not give its value.
+- **0.0 B/tok is a hybrid claim.** The abstract attaches **0.0 B/tok** to **3:1 hybrids** and to the shrunken **262K** state. It is not a claim that every layer of every model stores nothing. Read it as the marginal cost of the erasable part, in the configuration tested.
+- **Beating full memory is a narrow, fixed-pool result.** **54.87% versus 53.28%** on LongBench v2 is inside a fixed **2048 MB** pool, with EvalScope also named. That is the right comparison for a memory budget, and it is still one model, Qwen3.5-9B, adapted with **0.38%** parameters. It does not settle what happens at other scales or budgets.
+- **Doubling a log-slope is not doubling accuracy.** The abstract claims the test-time scaling log-slope doubles. That is a statement about how returns grow with compute, not a promise that any given task gets twice as good. It is the kind of claim that matters over a scaling curve and means little for a single run.
+- **Super-rank overwriting is asserted, not quantified here.** The abstract says Delta-Softmax solves it and lowers pretraining perplexity at reduced KV memory, without a perplexity number. Treat that part as a direction until the full text supplies the figures.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Decay on co-aged persistent facts | **Exact zero** |
+| Hybrid configuration | **0.0 B/tok, 3:1 hybrids** |
+| Test-time scaling | **Log-slope doubled** |
+| Frozen Qwen3.5-9B adaptation | **0.38% parameters** |
+| LongBench v2, fixed 2048 MB pool | **54.87% versus 53.28% full memory** |
+| 262K state | **Shrunk 12.0x at 0.0 B/tok** |
+
+Two numbers carry the argument. **Exact zero decay** is the mechanism: retention stops being a function of age. And **54.87% versus 53.28%** against full memory, inside the same **2048 MB**, is the part that should not happen if erasure were pure loss. It happens, on this evidence, because some of what full memory keeps is actively in the way. Remembering everything is not the safe default. It is a choice with a cost, and this paper prices it.
+
+## Implementation Sketch
+
+The addressing rule, simplified. Erasure is a key test, not an age test:
+
+```python
+def write_fact(store, key, value, threshold):
+    """Store a fact, erasing what its key overwrites.
+
+    store: list of (key, value) entries still resident
+    key: the new write's key vector
+    threshold: cosine above which a stored key counts as
+               the same fact, now overwritten
+    """
+    survivors = [
+        (k, v) for (k, v) in store
+        if cosine(k, key) <= threshold
+    ]
+    survivors.append((key, value))
+    return survivors
+```
+
+The sketch deliberately does not invent the kernel, the page alignment, or Survival-Time RoPE. Those are the paper's contribution. What the sketch shows is the contract: a write carries the authority to remove its predecessor, and nothing else expires. If your memory system cannot say which event licences forgetting, it will forget by proxy, and proxies always collect from the wrong account eventually.
+
+## Where This Sits
+
+Delta-Softmax belongs in the catalogue's KV-cache cluster, and it asks the cluster's missing question. [TurboQuant and PolarQuant](/idea/turboquant-polarquant/) ask how few bits a cached vector needs. [AuthorityKV](/idea/authoritykv/) asks which tokens are allowed to leave, by authority. Delta-Softmax asks which tokens should leave because they were overwritten, by key. Compression, authority, and now supersession: three different reasons a token might go, and only one of them is about the token being wrong.
+
+It also cuts against the assumption behind [multi-head latent attention](/idea/multi-head-latent-attention/), that the fix for memory is a smaller representation of everything. Sometimes the fix is not representing the stale thing at all.
+
+If your long context keeps every draft you ever closed, you do not have memory. You have an archive that answers questions. Teach it to forget on purpose, by key, or age will do the forgetting for you, badly.
