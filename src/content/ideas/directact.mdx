@@ -1,0 +1,124 @@
+---
+title: "DirectAct: The Denoising Was Never the Point"
+subtitle: "Zero the action embeddings, supervise the chunk directly, and a robot action expert matches ten-step flow matching in one forward pass."
+date: 2026-12-18
+status: RESEARCH
+category: paper
+impact: "Action expert 7.74-9.47x faster, within 0.25 points of ten-step flow matching"
+readTime: "6m"
+tags:
+  - DirectAct
+  - Vision-Language-Action Models
+  - World Action Models
+  - Flow Matching
+  - Action Chunking
+  - Fast-WAM
+  - RoboTwin
+  - LIBERO
+coverImage: /covers/directact.jpg
+simulation: DirectAct
+pdfUrl: https://arxiv.org/pdf/2612.29037
+featured: false
+---
+
+## Executive Summary
+
+The comforting theory of robot action experts goes like this: actions are multimodal, so you need a generative process to produce them. Sample noise, integrate a velocity field, denoise your way to a chunk of future actions. The iteration is not overhead. The iteration is the mechanism.
+
+Yuanhao Guo and co-authors ([arXiv:2612.29037](https://arxiv.org/abs/2612.29037)) test that theory by deleting the iteration and keeping everything else. **DirectAct** preserves the architecture of both the conditioning backbone and the action expert, sets the **projected action content embeddings to zero**, and directly supervises the full action chunk from robot demonstrations. One forward pass. **No noise sampling, no velocity integration, no teacher distillation.**
+
+The numbers are rude. On Fast-WAM/RoboTwin, one-step integration of conventional flow matching and MeanFlow both trail the ten-step baseline by **over 12 percentage points** in mean success rate. DirectAct falls short by **less than 0.25 points**. On a pi-style VLA on LIBERO it trails the best method by **0.5 percentage points**. Relative to ten-step flow matching, the action expert runs **7.74 to 9.47 times faster** and the full policy **1.19 to 1.98 times faster**, at a similar cost per training update.
+
+Compressing the denoising fails. Removing it works. That distinction is the paper.
+
+## The Problem: Paying for a Distribution You May Not Need
+
+Flow-matching action experts in world action models (WAMs) and vision-language-action models (VLAs) typically generate action chunks through iterative denoising. The standard justification is sound as far as it goes. Demonstrations are multimodal: two valid ways to grasp the same object should not average into a third way that hits it. A generative head can represent that spread. A regression head, the story says, collapses it.
+
+Each part of that argument is reasonable. The intersection is where it gets expensive. You pay ten expert calls per chunk for a distribution, on every chunk, whether or not the scene in front of the robot actually has more than one good answer. Latency in a control loop is not a cosmetic cost. It is the budget you spend on reacting.
+
+So the real question is not how to denoise in fewer steps. The real question is whether the conditioning backbone already knows the answer, and the denoising loop is an expensive way of asking it ten times.
+
+## The Mechanism: Zero the Input, Supervise the Output
+
+DirectAct is almost offensively simple, which is why it is a good experiment. Same conditioning backbone. Same action expert architecture. Two changes:
+
+- **Projected action content embeddings set to zero.** In flow matching, those embeddings carry the noised action chunk the expert is refining. Zero them and there is no noise to refine, no trajectory through noise space, nothing iterative left to do.
+- **Direct supervision of the full action chunk** from robot demonstrations. The expert stops predicting a velocity and starts predicting the actions themselves, in a single forward pass.
+
+```mermaid
+flowchart LR
+    O["Observation and instruction"] --> B["Conditioning backbone<br/>architecture unchanged"]
+    B --> E["Action expert<br/>action embeddings zeroed"]
+    E --> C["Action chunk<br/>one forward pass"]
+    D["Robot demonstrations"] -->|"direct supervision"| E
+    B -.-> F["Flow matching alternative<br/>noise, then ten integration steps"]
+    F -.-> C
+    style E fill:#0f766e,stroke:#14b8a6,color:#fff
+    style F fill:#7f1d1d,stroke:#f87171,color:#fff
+```
+
+The controls are what make the result mean something. Training data and budgets are matched within each setting. In Fast-WAM, the video prediction objective is retained, so DirectAct is not quietly winning by dropping the world-modelling loss. The comparison runs in two Mixture-of-Transformers models, Fast-WAM and a pi-style VLA based on pi-0.5, so it is not one architecture's quirk.
+
+And the obvious shortcut was tried and failed. One-step integration of conventional flow matching, and MeanFlow, both lose over 12 points against the ten-step baseline on RoboTwin. If the win were just "fewer steps", those would have found it. They did not, because they keep the generative framing and squeeze it. DirectAct changes the framing: the expert is a predictor, not a sampler.
+
+The simulation below is a toy of that trade-off, not a robot. It anchors on the abstract's reported gaps and lets you move the two variables the paper puts in tension: how many denoising steps you pay for, and how many demonstrated routes a scene actually has. The curve between the anchored points is invented and labelled as such.
+
+## What It Costs, and What It Does Not Prove
+
+The honest version has edges, and one of them is the whole multimodality argument coming back:
+
+- **One demonstrated route is the tested sweet spot.** In controlled multi-route tests, DirectAct achieves comparable or higher closed-loop success than ten-step flow matching **when each scene has one demonstrated route**. Read that qualifier twice. The abstract does not claim the same when demonstrations genuinely disagree about how to do the task. That is exactly where a deterministic predictor should struggle, and the paper is careful not to overclaim it.
+- **Similar is not identical.** Across four real-world Franka tasks with Fast-WAM, DirectAct and ten-step flow matching achieve **similar** mean success rates. On LIBERO it trails the best method by 0.5 points, and on RoboTwin by less than 0.25. Small, consistent, and still a deficit, not a tie.
+- **The full-policy speedup is the modest number.** The expert gets 7.74 to 9.47 times faster, but the full policy only 1.19 to 1.98 times. The backbone still runs. Anyone quoting the expert number as a system number is selling something.
+- **Two architectures, named in the abstract.** Fast-WAM and a pi-style VLA based on pi-0.5, both Mixture-of-Transformers. The abstract does not claim every action head can drop its denoising, and neither should this entry.
+- **Earlier success is a training claim, not a data claim.** On RoboTwin, DirectAct reaches high closed-loop success rates earlier in training than the ten-step baseline, at a similar cost per training update. That is about optimisation, not about needing fewer demonstrations.
+
+None of that rescues the comforting theory. It relocates it. Denoising may still earn its keep where demonstrations truly branch. The paper shows how much of the time it was charging rent for a distribution nobody sampled twice.
+
+## Results
+
+All numbers below are from the paper's abstract, the headline claims, not a re-analysis:
+
+| Claim | Number |
+|---|---|
+| Architectures tested | Fast-WAM and a pi-style VLA based on pi-0.5, both Mixture-of-Transformers |
+| Forward passes per action chunk | One, no noise sampling, velocity integration or teacher distillation |
+| Fast-WAM/RoboTwin vs ten-step baseline | **Less than 0.25 points** behind in mean success rate |
+| One-step flow matching and MeanFlow, same setting | **Over 12 points** behind the ten-step baseline |
+| Pi-style VLA/LIBERO vs best method | **0.5 percentage points** behind |
+| Real-world Franka tasks (Fast-WAM) | Similar mean success rates across four tasks |
+| Multi-route tests | Comparable or higher success when each scene has one demonstrated route |
+| Action expert speedup vs ten-step flow matching | **7.74 to 9.47 times** |
+| Full policy speedup | **1.19 to 1.98 times**, similar cost per training update |
+
+Two rows carry the argument. **Over 12 points** is what squeezing the generative process costs. **Less than 0.25 points** is what deleting it costs. If iteration were the mechanism, those rows would be reversed.
+
+## Implementation Sketch: The Zeroed Expert
+
+The sketch below is the shape of the change, not the authors' code. It keeps the expert and removes its input:
+
+```python
+def direct_act_chunk(backbone, expert, observation, instruction):
+    """Predict an action chunk in one forward pass.
+
+    The conditioning backbone and the expert architecture are
+    unchanged. The projected action content embeddings, which
+    would carry the noised chunk in flow matching, are zero.
+    Training supervises the full chunk directly against the
+    demonstrated actions.
+    """
+    conditioning = backbone(observation, instruction)
+    action_embeddings = zeros_like(expert.action_projection)
+    return expert(conditioning, action_embeddings)
+```
+
+The boring part is the point. There is no sampler to tune, no step count to trade against control frequency, no teacher to distil from. If your action head needs ten calls to say what the backbone already knows, the calls are the bug.
+
+## Where This Sits
+
+PaperLens has covered the world-model side of this stack in [DreamZero World Action Models](/idea/dreamzero-world-action-models/): jointly predicting video and actions so that world prediction becomes a policy. DirectAct keeps that conditioning idea and attacks a different layer. It asks what the action expert itself is for, once the backbone has done the understanding. In Fast-WAM the video prediction objective stays. The denoising goes. That tells you which of the two was load-bearing.
+
+It also rhymes with [EchoWM](/idea/echowm-omnimodal-world-model/) from the other direction: rich generated futures are valuable as conditioning, and expensive as a per-step ritual. Generate the world if it helps the model decide. Then let it decide once.
+
+Before you add steps to a generative head, check whether the head is generating anything. Zero the input, supervise the output, and see what actually breaks. Sometimes the answer is: nothing you were paying for.
