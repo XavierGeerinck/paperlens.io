@@ -62,8 +62,8 @@ function AccordionItem({
 				onClick={onToggle}
 				className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-zinc-800/50 transition-colors cursor-pointer"
 			>
-				<span className="text-indigo-400">{icon}</span>
-				<span className="flex-1 text-xs font-mono uppercase tracking-wider text-zinc-300">
+				<span className="text-[color:var(--c)]">{icon}</span>
+				<span className="flex-1 text-[16px] font-semibold text-ink">
 					{title}
 				</span>
 				<span className="text-zinc-500">
@@ -111,7 +111,7 @@ export default function ExpandableMath({
 	};
 
 	return (
-		<div className="my-6 rounded-none border border-zinc-800 bg-zinc-900/50 shadow-sm overflow-hidden">
+		<div className="my-6 rounded-lg border border-bg2 bg-bg0h overflow-hidden">
 			{/* Equation Header - Always Visible */}
 			<div
 				className="flex items-start gap-4 p-4 cursor-pointer hover:bg-zinc-800/30 transition-colors group"
@@ -126,10 +126,13 @@ export default function ExpandableMath({
 					/>
 				</div>
 				<button
+					type="button"
+					aria-expanded={isExpanded}
+					aria-label="Explain this equation"
 					className={`flex-shrink-0 p-1.5 rounded transition-all ${
 						isExpanded
-							? "bg-indigo-500/20 text-indigo-400"
-							: "text-zinc-500 group-hover:text-indigo-400"
+							? "bg-bg2 text-[color:var(--c)]"
+							: "text-zinc-500 group-hover:text-[color:var(--c)]"
 					}`}
 				>
 					<HelpCircle className="w-5 h-5" />
@@ -142,15 +145,15 @@ export default function ExpandableMath({
 					isExpanded ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"
 				}`}
 			>
-				<div className="border-t border-zinc-800 bg-zinc-950/50">
+				<div className="border-t border-zinc-800 bg-transparent">
 					{/* Plain English Explanation */}
 					<AccordionItem
 						icon={<BookOpen className="w-4 h-4" />}
-						title="Plain English"
+						title="In plain English"
 						isOpen={openSections.has("explanation")}
 						onToggle={() => toggleSection("explanation")}
 					>
-						<p className="text-sm text-zinc-300 leading-relaxed">
+						<p className="text-[17px] text-ink1 leading-relaxed">
 							{explanation}
 						</p>
 					</AccordionItem>
@@ -159,35 +162,35 @@ export default function ExpandableMath({
 					{example && (
 						<AccordionItem
 							icon={<Calculator className="w-4 h-4" />}
-							title="Worked Example"
+							title="Worked example"
 							isOpen={openSections.has("example")}
 							onToggle={() => toggleSection("example")}
 						>
 							<div className="space-y-3">
-								<p className="text-sm text-zinc-400 italic">
+								<p className="text-[16px] text-ink2">
 									{example.description}
 								</p>
 								<div className="flex flex-wrap gap-3">
 									{Object.entries(example.values).map(([key, value]) => (
 										<div
 											key={key}
-											className="flex items-center gap-2 px-3 py-1.5 bg-zinc-800/50 border border-zinc-700 rounded-sm"
+											className="flex items-center gap-2 px-3 py-1.5 bg-zinc-800/50 border border-zinc-700 rounded"
 										>
 											<span
-												className="text-indigo-400 text-sm"
+												className="text-[color:var(--c)] text-sm"
 												dangerouslySetInnerHTML={{
 													__html: renderLatex(key, false),
 												}}
 											/>
 											<span className="text-zinc-500">=</span>
-											<span className="text-zinc-200 font-mono text-sm">
+											<span className="text-zinc-200 text-[16px]">
 												{String(value)}
 											</span>
 										</div>
 									))}
 								</div>
-								<div className="mt-3 p-3 bg-zinc-800/30 border border-zinc-700/50 rounded-sm">
-									<div className="text-xs font-mono uppercase tracking-wider text-zinc-500 mb-2">
+								<div className="mt-3 p-3 bg-zinc-800/30 border border-zinc-700/50 rounded">
+									<div className="text-[14px] font-semibold text-ink4 mb-2">
 										Result
 									</div>
 									<div
@@ -205,7 +208,7 @@ export default function ExpandableMath({
 					{terms && terms.length > 0 && (
 						<AccordionItem
 							icon={<Layers className="w-4 h-4" />}
-							title="Terms Breakdown"
+							title="What each symbol means"
 							isOpen={openSections.has("terms")}
 							onToggle={() => toggleSection("terms")}
 						>
@@ -213,19 +216,19 @@ export default function ExpandableMath({
 								{terms.map((term, idx) => (
 									<div
 										key={idx}
-										className="flex items-start gap-4 p-3 bg-zinc-800/30 border border-zinc-700/50 rounded-sm"
+										className="flex items-start gap-4 p-3 bg-zinc-800/30 border border-zinc-700/50 rounded"
 									>
 										<div
-											className="flex-shrink-0 min-w-[60px] text-center text-indigo-400"
+											className="flex-shrink-0 min-w-[60px] text-center text-[color:var(--c)]"
 											dangerouslySetInnerHTML={{
 												__html: renderLatex(term.symbol, false),
 											}}
 										/>
 										<div className="flex-1">
-											<div className="text-sm font-medium text-zinc-200 mb-1">
+											<div className="text-[16px] font-semibold text-ink mb-1">
 												{term.name}
 											</div>
-											<div className="text-xs text-zinc-400">
+											<div className="text-[15px] text-ink2">
 												{term.meaning}
 											</div>
 										</div>

@@ -46,7 +46,13 @@ try {
 	const browser = await chromium.launch();
 	const heights: Record<string, { lg: number; sm: number }> = {};
 
-	for (const entry of entries) {
+	// layout does not depend on timing, so pages are measured side by side
+	const queue = [...entries];
+	const worker = async () => {
+		for (let entry = queue.shift(); entry; entry = queue.shift()) await one(entry);
+	};
+
+	const one = async (entry: (typeof entries)[number]) => {
 		const measure = async (width: number) => {
 			const page = await browser.newPage({ viewport: { width, height: 900 } });
 			await page.goto(`http://localhost:${PORT}/idea/${entry.slug}/`, { waitUntil: "networkidle" });
@@ -69,13 +75,14 @@ try {
 		const sm = await at(390);
 		if (!lg || !sm) {
 			console.error(`  ${entry.slug}: no simulation rendered (lg=${lg} sm=${sm}), skipped`);
-			continue;
+			return;
 		}
 
 		heights[entry.slug] = { lg, sm };
 		console.error(`  ${entry.slug}: ${lg}px / ${sm}px`);
-	}
+	};
 
+	await Promise.all(Array.from({ length: 6 }, worker));
 	await browser.close();
 
 	const sorted = Object.fromEntries(Object.entries(heights).sort(([a], [b]) => a.localeCompare(b)));

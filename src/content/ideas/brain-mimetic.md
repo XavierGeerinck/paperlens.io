@@ -1,6 +1,8 @@
 ---
 title: BrainMimetic Intelligence
 subtitle: Engineering Test-Time Plasticity with Titans Architecture to enable continuous learning during inference.
+claim: "A design for a model that keeps learning after training ends."
+topic: models
 date: 2024-05-21
 status: PROTOTYPE
 category: idea

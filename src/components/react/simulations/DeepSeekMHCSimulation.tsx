@@ -100,7 +100,7 @@ const DeepSeekMHCSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="SIGNAL_SURVIVAL_PROTOCOL">
+			<SchematicCard title="Signal survival protocol">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
 					{/* LEFT: STANDARD (WILD) */}
 					<div className="flex flex-col gap-4 border-r border-slate-800 pr-6">
@@ -136,7 +136,7 @@ const DeepSeekMHCSimulation: React.FC = () => {
 						</div>
 
 						<div className="bg-black/40 p-4 rounded border border-slate-800 flex flex-col items-center justify-center min-h-[100px] relative">
-							{renderMiniGraph(state.wildHistory, "#98a2ae", 5)}
+							{renderMiniGraph(state.wildHistory, "#a8a49b", 5)}
 							{state.wildStatus !== "STABLE" && (
 								<div className="absolute bg-red-950/90 border border-red-500 px-3 py-1 rounded text-[10px] font-bold text-red-400 animate-bounce">
 									SIGNAL_{state.wildStatus}
@@ -173,7 +173,7 @@ const DeepSeekMHCSimulation: React.FC = () => {
 						</div>
 
 						<div className="bg-black/40 p-4 rounded border border-slate-800 flex flex-col items-center justify-center min-h-[100px] relative">
-							{renderMiniGraph(state.mhcHistory, "#35d492", 5)}
+							{renderMiniGraph(state.mhcHistory, "#4cc764", 5)}
 							<div className="absolute top-2 right-2">
 								<Zap size={14} className="text-emerald-500 animate-pulse" />
 							</div>
@@ -235,10 +235,10 @@ const DeepSeekMHCSimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "HALT_SIGNAL" : "START_SIGNAL"}
+						{isRunning ? "Halt signal" : "Start signal"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

@@ -1,125 +1,84 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Header from '../../components/Header.astro';
+import TopBar from '../../components/TopBar.astro';
 import Footer from '../../components/Footer.astro';
-import HelpOverlay from '../../components/HelpOverlay.astro';
-import DemoView from '../../components/react/DemoView';
-import EntryThumb from '../../components/react/EntryThumb';
+import PaperFacts from '../../components/PaperFacts.astro';
+import SimStage from '../../components/SimStage.astro';
+import NextUp from '../../components/NextUp.astro';
+import Opener from '../../components/openers/Opener.astro';
 import { groupByTag, tagSlug } from '../../lib/tags';
-import simHeights from '../../data/sim-heights.json';
+import { TOPICS, claimOf, plain, topicOf } from '../../lib/topics';
+
+type Entry = CollectionEntry<'ideas'>;
 
 export async function getStaticPaths() {
-  const ideas = await getCollection('ideas');
-  const sorted = ideas.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  const entries = (await getCollection('ideas')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   // only tags shared by more than one entry get a page — see src/pages/tags/[tag].astro
-  const hubs = new Set(groupByTag(sorted).filter((g) => g.entries.length > 1).map((g) => g.slug));
+  const hubs = groupByTag(entries).filter((g) => g.entries.length > 1).map((g) => g.slug);
 
-  return sorted.map((idea, i) => ({
-    params: { slug: idea.slug },
-    props: {
-      idea,
-      hubs: [...hubs],
-      newer: sorted[i - 1] ?? null,
-      older: sorted[i + 1] ?? null,
-      siblings: sorted
-        .filter((other) => other.slug !== idea.slug)
-        .map((other) => ({
-          slug: other.slug,
-          title: other.data.title,
-          date: other.data.date,
-          tags: other.data.tags,
-        })),
-    },
+  /** most shared tags first, then the same topic, then whatever is newest */
+  const relatedTo = (entry: Entry) => {
+    const tags = new Set(entry.data.tags.map(tagSlug));
+    const topic = topicOf(entry.data);
+    const score = (other: Entry) =>
+      other.data.tags.filter((t) => tags.has(tagSlug(t))).length * 2 + (topicOf(other.data) === topic ? 1 : 0);
+    return entries
+      .filter((other) => other.slug !== entry.slug)
+      .sort((a, b) => score(b) - score(a) || b.data.date.valueOf() - a.data.date.valueOf())
+      .slice(0, 4);
+  };
+
+  return entries.map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry, hubs, related: relatedTo(entry) },
   }));
 }
 
 interface Props {
-  idea: CollectionEntry<'ideas'>;
+  entry: Entry;
   hubs: string[];
-  newer: CollectionEntry<'ideas'> | null;
-  older: CollectionEntry<'ideas'> | null;
-  siblings: { slug: string; title: string; date: Date; tags: string[] }[];
+  related: Entry[];
 }
 
-const { idea, hubs, newer, older, siblings } = Astro.props;
-const hubTags = new Set(hubs);
-const { title, subtitle, status, date, tags, simulation, coverImage, webUrl, githubUrl, category, impact, readTime } =
-  idea.data;
+const { entry, hubs, related } = Astro.props;
+const { title, date, tags, simulation, opener, coverImage, webUrl, githubUrl, category } = entry.data;
+const subtitle = plain(entry.data.subtitle);
+const { color } = TOPICS[topicOf(entry.data)];
 
-const { Content, headings } = await idea.render();
-
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-const extension = idea.id.endsWith('.mdx') ? 'mdx' : 'md';
+const { Content, headings } = await entry.render();
 
 // arXiv abstract links point at the PDF
-const pdfUrls = (idea.data.pdfUrl ?? '')
+const pdfUrls = (entry.data.pdfUrl ?? '')
   .split(',')
   .map((url) => url.split('#')[0].trim())
   .filter(Boolean)
   .map((url) => (url.includes('arxiv.org/abs/') ? url.replace('/abs/', '/pdf/') : url));
 
-const hostOf = (url: string) => {
-  try {
-    const u = new URL(url);
-    return (u.hostname + u.pathname).replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-};
-
-// views: documentation is always there; the rest depend on the entry
-const views = [
-  { id: 'doc', label: 'documentation' },
-  ...pdfUrls.map((_, i) => ({ id: `pdf-${i}`, label: pdfUrls.length > 1 ? `pdf ${i + 1}` : 'pdf' })),
-  ...(webUrl ? [{ id: 'web', label: 'website' }] : []),
-  ...(githubUrl ? [{ id: 'src', label: 'source' }] : []),
-];
-
-// related: most shared tags, then most recent
-const tagSet = new Set(tags.map((t) => t.toLowerCase()));
-const related = siblings
-  .map((s) => ({ ...s, shared: s.tags.filter((t) => tagSet.has(t.toLowerCase())).length }))
-  .filter((s) => s.shared > 0)
-  .sort((a, b) => b.shared - a.shared || b.date.valueOf() - a.date.valueOf())
-  .slice(0, 4);
-
-// entry bodies start at h2 — h1 is the entry title, once, in the page header
-const toc = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
+// some entries hang everything under one or two h2s; those are listed by their h3s
+const sections = headings.filter((h) => h.depth === 2);
+const toc = sections.length >= 3 ? sections : headings.filter((h) => h.depth === 2 || h.depth === 3);
 
 // --- what the crawlers get -------------------------------------------------
-const ogImage = coverImage ?? `/og/${idea.slug}.png`;
-
 const breadcrumbs = [
   { name: 'PaperLens', url: '/' },
   { name: 'Papers', url: '/#papers' },
-  { name: title, url: `/idea/${idea.slug}/` },
+  { name: title, url: `/idea/${entry.slug}/` },
 ];
 
 /**
  * KaTeX ships ~24KB of render-blocking CSS. remark-math only fires on `$…$` or
  * `$$…$$`, so the stylesheet is loaded for the entries that actually have math.
  */
-const hasMath = /\$\$[\s\S]+?\$\$|(?<![\\$])\$[^$\n]+\$/.test(idea.body);
-
-/**
- * The simulation is a `client:only` island: it exists only after hydration, and
- * it lands at the top of the article. Reserving its measured height keeps the
- * document below it from jumping. `bun scripts/sim-metrics.ts` refreshes these.
- */
-const measured = (simHeights.heights as Record<string, { lg: number; sm: number }>)[idea.slug];
-const simReserve = measured
-  ? `--sim-h: ${measured.lg}px; --sim-h-sm: ${measured.sm}px;`
-  : undefined;
-
-const helpKeys = views.length > 1 ? [{ key: 'gt / gT', what: 'next / previous view' }] : [];
+const hasMath = /\$\$[\s\S]+?\$\$|(?<![\\$])\$[^$\n]+\$/.test(entry.body);
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
 <BaseLayout
   {title}
   description={subtitle}
-  image={ogImage}
+  image={coverImage ?? `/og/${entry.slug}.png`}
   type="article"
   {date}
   keywords={tags}
@@ -127,192 +86,79 @@ const helpKeys = views.length > 1 ? [{ key: 'gt / gT', what: 'next / previous vi
   section={category}
   {breadcrumbs}
   math={hasMath}
+  accent={color}
+  onPlate
 >
-  <Header current="papers" />
-
-  <div class="term">
-    <nav class="crumb" aria-label="Breadcrumb">
-      <a href="/">~</a> / <a href="/#papers">papers</a> / <span class="cur">{idea.slug}.{extension}</span>
-    </nav>
-
-    <div class="layout">
-      <article>
-        <header class="doc-head">
-          <div class="meta row-meta">
-            <span class={`chip status-${status}`}>{status}</span>
-            <span class={`cat cat-${category}`}>{category}</span>
-            <span>{iso(date)}</span>
-            <span>{readTime} read</span>
-            {simulation && <span class="c-green">sim</span>}
-            {pdfUrls[0] && (
-              <a href={pdfUrls[0]} target="_blank" rel="noopener noreferrer">{hostOf(pdfUrls[0])}</a>
-            )}
+  <main>
+    <article>
+      {/* The page opens on something to try: a hand-built opener where the paper has one,
+          its simulation everywhere else. */}
+      {opener ? (
+        <Opener {entry} article>
+          <TopBar slot="bar" />
+          <PaperFacts slot="facts" {entry} {pdfUrls} simulationBelow={Boolean(simulation)} />
+        </Opener>
+      ) : (
+        <header class="plate intro">
+          <TopBar />
+          <h1 class="big">{plain(claimOf(entry.data))}</h1>
+          <div class="under">
+            <p class="lede">{subtitle}</p>
+            <PaperFacts {entry} {pdfUrls} />
           </div>
-          <h1>{title}</h1>
-          <p class="sub">{subtitle}</p>
-          <p class="tags">
-            {tags.map((tag) =>
-              hubTags.has(tagSlug(tag)) ? (
-                <a class="tag" href={`/tags/${tagSlug(tag)}/`}>{tagSlug(tag)}</a>
-              ) : (
-                <span class="tag">{tagSlug(tag)}</span>
-              )
-            )}
-          </p>
+          {simulation && <SimStage slug={entry.slug} name={simulation} />}
         </header>
+      )}
 
-        <!-- The simulation sits in the reading flow, once, above the document -->
-        {simulation ? (
-          <section class="pane sunken sim-pane" id="simulation" aria-labelledby="sim-title">
-            <h2 class="pane-title" id="sim-title">
-              <span class="hl">simulation</span><span class="extra">{simulation}</span>
-            </h2>
-            <div class="pane-title-r"><span class="c-aqua">● running</span></div>
-            <div class="sim-host" style={simReserve}>
-              {/* client:only — the simulations are interactive by nature, and several
-                  seed themselves randomly, which server rendering cannot match */}
-              <DemoView client:only="react" simulationName={simulation} />
-            </div>
-            <p class="sim-note">Runs in your browser. Change a parameter and the figure changes with it.</p>
-          </section>
-        ) : (
-          <section class="pane sunken sim-pane" aria-label="Entry figure">
-            <h2 class="pane-title"><span class="hl">figure</span><span class="extra">no simulation yet</span></h2>
-            <EntryThumb client:visible slug={idea.slug} category={category} animated />
-          </section>
-        )}
-
-        <!-- Views -->
-        <div class="viewstrip" role="tablist" aria-label="Views">
-          {views.map((view, i) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={i === 0 ? 'true' : 'false'}
-              aria-controls={`view-${view.id}`}
-              id={`tab-${view.id}`}
-            >
-              {view.label}
-            </button>
-          ))}
-        </div>
-
-        <div class="viewpanel doc" id="view-doc" role="tabpanel" aria-labelledby="tab-doc">
-          <Content />
-
-          <nav class="endnav" aria-label="Adjacent entries">
-            {newer ? (
-              <a href={`/idea/${newer.slug}/`}><span class="k">← newer</span> {newer.data.title}</a>
-            ) : (
-              <span />
-            )}
-            {older ? (
-              <a href={`/idea/${older.slug}/`}>{older.data.title} <span class="k">older →</span></a>
-            ) : (
-              <span />
-            )}
-          </nav>
-        </div>
-
-        {pdfUrls.map((url, i) => (
-          <div class="viewpanel" id={`view-pdf-${i}`} role="tabpanel" aria-labelledby={`tab-pdf-${i}`} hidden>
-            <div class="pdfbox">
-              <p class="prompt" style="margin:0 0 .75rem;color:var(--fg1)">open {hostOf(url)}</p>
-              <iframe src={url} title={`${title} — source PDF ${i + 1}`} loading="lazy"></iframe>
-              <p style="margin:.75rem 0 0">
-                <a class="btn" href={url} target="_blank" rel="noopener noreferrer">Open in a new tab</a>
-              </p>
-            </div>
-          </div>
-        ))}
-
-        {webUrl && (
-          <div class="viewpanel" id="view-web" role="tabpanel" aria-labelledby="tab-web" hidden>
-            <p class="dim">The project's own site, outside PaperLens.</p>
-            <p style="margin-top:.75rem">
-              <a class="btn primary" href={webUrl} target="_blank" rel="noopener noreferrer">{hostOf(webUrl)}</a>
-            </p>
-          </div>
-        )}
-
-        {githubUrl && (
-          <div class="viewpanel" id="view-src" role="tabpanel" aria-labelledby="tab-src" hidden>
-            <p class="dim">Reference implementation.</p>
-            <p style="margin-top:.75rem">
-              <a class="btn primary" href={githubUrl} target="_blank" rel="noopener noreferrer">{hostOf(githubUrl)}</a>
-            </p>
-          </div>
-        )}
-      </article>
-
-      <aside class="side" aria-label="Entry sidebar">
+      <div class="story">
         {toc.length > 1 && (
-          <section class="pane">
-            <h2 class="pane-title"><span>:toc</span></h2>
-            <ol class="toc">
+          <nav class="toc" aria-label="On this page">
+            <ol>
               {toc.map((h) => (
-                <li class={h.depth >= 3 ? 'l3' : undefined}>
-                  <a href={`#${h.slug}`}>{h.text}</a>
-                </li>
+                <li class={h.depth > 2 ? 'l3' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>
               ))}
             </ol>
-          </section>
+          </nav>
         )}
+        <div class="doc"><Content /></div>
+      </div>
 
-        <section class="pane">
-          <h2 class="pane-title"><span>meta</span></h2>
-          <dl class="kv">
-            <dt>status</dt>
-            <dd><span class={`chip status-${status}`}>{status}</span></dd>
-            <dt>type</dt>
-            <dd class={`cat cat-${category}`}>{category}</dd>
-            <dt>impact</dt>
-            <dd>{impact}</dd>
-            <dt>read</dt>
-            <dd>{readTime}</dd>
-            {simulation && (
-              <>
-                <dt>sim</dt>
-                <dd class="c-green">{simulation}</dd>
-              </>
-            )}
-            {pdfUrls.map((url) => (
-              <>
-                <dt>pdf</dt>
-                <dd><a href={url} target="_blank" rel="noopener noreferrer">{hostOf(url)}</a></dd>
-              </>
-            ))}
-            <dt>updated</dt>
-            <dd>{iso(date)}</dd>
-          </dl>
+      {opener && simulation && (
+        <section class="plate again" aria-labelledby="again-title">
+          <h2 id="again-title">Now try the full simulation.</h2>
+          <SimStage slug={entry.slug} name={simulation} />
         </section>
+      )}
 
-        {related.length > 0 && (
-          <section class="pane">
-            <h2 class="pane-title"><span>related</span><span class="extra">by tag</span></h2>
-            <ul class="related">
-              {related.map((entry) => (
-                <li>
-                  <span class="d">{iso(entry.date).slice(0, 7)}</span>
-                  <a href={`/idea/${entry.slug}/`}>{entry.title}</a>
-                </li>
+      <div class="story tail">
+        <div class="after">
+          {(pdfUrls.length > 0 || githubUrl || webUrl) && (
+            <p class="reads">
+              {pdfUrls.map((url, i) => (
+                <a class="read" href={url} {...ext}>{pdfUrls.length > 1 ? `Read original paper ${i + 1}` : 'Read the original paper'}</a>
               ))}
-            </ul>
-          </section>
-        )}
-      </aside>
-    </div>
-  </div>
+              {githubUrl && <a class="read" href={githubUrl} {...ext}>See the code</a>}
+              {webUrl && <a class="read" href={webUrl} {...ext}>Visit the project site</a>}
+            </p>
+          )}
+          {pdfUrls.map((url, i) => (
+            <details class="pdf">
+              <summary>{pdfUrls.length > 1 ? `Open paper ${i + 1} here` : 'Open the paper here'}</summary>
+              <iframe src={url} title={`${title}, the original paper${pdfUrls.length > 1 ? ` ${i + 1}` : ''}`} loading="lazy"></iframe>
+            </details>
+          ))}
+          <p class="tagline">
+            Filed under{' '}
+            {tags.map((tag, i) => (
+              <Fragment>{hubs.includes(tagSlug(tag)) ? <a href={`/tags/${tagSlug(tag)}/`}>{tag}</a> : tag}{i < tags.length - 1 ? ', ' : '.'}</Fragment>
+            ))}
+          </p>
+        </div>
+      </div>
+    </article>
 
-  <Footer
-    path={`~/papers/${idea.slug}.${extension}`}
-    meta={`${category} · ${status} · ${readTime}`}
-    keys={
-      views.length > 1
-        ? '<b>gt</b> next view &nbsp; <b>gg</b>/<b>G</b> top/end &nbsp; <b>?</b> keys'
-        : '<b>gg</b>/<b>G</b> top/end &nbsp; <b>?</b> keys'
-    }
-    scrollMeter
-  />
-  <HelpOverlay extra={helpKeys} />
+    <NextUp {related} />
+  </main>
+
+  <Footer />
 </BaseLayout>

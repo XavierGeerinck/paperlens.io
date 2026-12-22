@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
 	BrainCircuit,
 	ShieldCheck,
@@ -127,10 +127,10 @@ const AletheiaSimulation: React.FC = () => {
 
 	// --- Visual Helpers ---
 	const getDraftColor = () => {
-		if (state.phase === "ACCEPTED") return "#35d492"; // Emerald
-		if (state.phase === "FAILED") return "#f5555d";   // Red
+		if (state.phase === "ACCEPTED") return "#4cc764"; // Emerald
+		if (state.phase === "FAILED") return "#ff5c4d";   // Red
 		// Interpolate between red (poor) and blue (good)
-		return state.draftQuality > 0.7 ? "#7bb7f7" : "#e694f2"; 
+		return state.draftQuality > 0.7 ? "#84b3ff" : "#ffa5c9"; 
 	};
 
 	const startSimulation = () => {
@@ -166,13 +166,29 @@ const AletheiaSimulation: React.FC = () => {
 				}`}
 				style={active ? { borderColor: color, boxShadow: `0 0 20px ${color}40`, backgroundColor: `${color}20` } : {}}
 			>
-				<Icon size={20} style={{ color: active ? color : "#6b7583" }} />
+				<Icon size={20} style={{ color: active ? color : "#918d84" }} />
 			</div>
 			<span className={`text-[10px] font-mono uppercase tracking-wider ${active ? "text-white font-bold" : "text-slate-500"}`}>
 				{label}
 			</span>
 		</div>
 	);
+
+	// the draft sits in the middle, so the three nodes are placed around the middle too
+	const field = useRef<HTMLDivElement>(null);
+	const [width, setWidth] = useState(550);
+	useLayoutEffect(() => {
+		if (!field.current) return;
+		setWidth(field.current.clientWidth);
+		const observer = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+		observer.observe(field.current);
+		return () => observer.disconnect();
+	}, []);
+	const narrow = width < 480;
+	const revX = width / 2;
+	const spread = narrow ? revX - 56 : 150;
+	const [genX, verX] = [revX - spread, revX + spread];
+	const [topY, bottomY] = narrow ? [62, 345] : [90, 375];
 
 	// SVG Connector Paths
 	const Connector = ({ start, end, active }: { start: [number, number], end: [number, number], active: boolean }) => {
@@ -184,7 +200,7 @@ const AletheiaSimulation: React.FC = () => {
 			<path
 				d={path}
 				fill="none"
-				stroke={active ? "#98a2ae" : "#22272f"}
+				stroke={active ? "#a8a49b" : "#292824"}
 				strokeWidth={active ? 2 : 1}
 				strokeDasharray={active ? "4 4" : "none"}
 				className={active ? "animate-[dash_1s_linear_infinite]" : ""}
@@ -196,8 +212,8 @@ const AletheiaSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-950 text-slate-100 rounded-xl border border-slate-800">
-			<SchematicCard title="ALETHEIA_RESEARCH_LOOP">
-				<div className="flex flex-col lg:flex-row gap-6 h-[450px]">
+			<SchematicCard title="Aletheia research loop">
+				<div className="flex flex-col lg:flex-row gap-6 lg:h-[450px]">
 					
 					{/* LEFT: CONTROLS */}
 					<div className="w-full lg:w-1/3 flex flex-col gap-6 p-4 bg-slate-900/50 rounded-lg border border-slate-800">
@@ -260,13 +276,13 @@ const AletheiaSimulation: React.FC = () => {
 							
 							<div className="grid grid-cols-2 gap-4">
 								<div className="bg-slate-950 p-3 rounded border border-slate-800 flex flex-col items-center">
-									<div className="text-[10px] text-slate-500 font-mono mb-1">QUALITY</div>
+									<div className="text-[10px] text-slate-500 font-mono mb-1">Quality</div>
 									<div className="text-xl font-bold font-mono" style={{ color: getDraftColor() }}>
 										{(state.draftQuality * 100).toFixed(0)}
 									</div>
 								</div>
 								<div className="bg-slate-950 p-3 rounded border border-slate-800 flex flex-col items-center">
-									<div className="text-[10px] text-slate-500 font-mono mb-1">HALLUCINATION</div>
+									<div className="text-[10px] text-slate-500 font-mono mb-1">Hallucination</div>
 									<div className={`text-xl font-bold font-mono ${state.hallucinationRisk > 0.3 ? "text-orange-400" : "text-emerald-400"}`}>
 										{(state.hallucinationRisk * 100).toFixed(0)}%
 									</div>
@@ -274,52 +290,52 @@ const AletheiaSimulation: React.FC = () => {
 							</div>
 							
 							<div className="flex justify-between items-center text-[10px] font-mono text-slate-500 bg-slate-950 p-2 rounded">
-								<span>ITERATION</span>
+								<span>Iteration</span>
 								<span className="text-slate-300">{state.iteration} / {state.maxIterations}</span>
 							</div>
 						</div>
 					</div>
 
 					{/* RIGHT: ANIMATED CANVAS */}
-					<div className="w-full lg:w-2/3 relative bg-black/40 rounded-lg border border-slate-800 overflow-hidden">
+					<div ref={field} className="w-full h-[400px] lg:h-auto lg:w-2/3 relative bg-black/40 rounded-lg border border-slate-800 overflow-hidden">
 						{/* Grid Background */}
-						<div className="absolute inset-0 bg-[linear-gradient(rgba(30,41,59,0.3)_1px,transparent_1px),linear-gradient(90deg,rgba(30,41,59,0.3)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+						<div className="absolute inset-0 bg-[linear-gradient(rgba(41,40,36,0.3)_1px,transparent_1px),linear-gradient(90deg,rgba(41,40,36,0.3)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
 
 						{/* Connectors SVG Layer */}
 						<svg className="absolute inset-0 w-full h-full pointer-events-none">
-							<Connector start={[150, 100]} end={[400, 100]} active={state.phase === "VERIFYING"} />
-							<Connector start={[400, 100]} end={[275, 320]} active={state.phase === "REVISING"} />
-							<Connector start={[275, 320]} end={[150, 100]} active={state.phase === "GENERATING"} />
+							<Connector start={[genX, topY]} end={[verX, topY]} active={state.phase === "VERIFYING"} />
+							<Connector start={[verX, topY]} end={[revX, bottomY]} active={state.phase === "REVISING"} />
+							<Connector start={[revX, bottomY]} end={[genX, topY]} active={state.phase === "GENERATING"} />
 							
 							{/* Tool Connection */}
 							{state.searchActive && (
-								<line x1="400" y1="140" x2="450" y2="200" stroke="#f5a623" strokeWidth="2" strokeDasharray="4 4" className="animate-pulse" />
+								<line x1={verX} y1={topY + 40} x2={width - (narrow ? 42 : 88)} y2="200" stroke="#ffc400" strokeWidth="2" strokeDasharray="4 4" className="animate-pulse" />
 							)}
 						</svg>
 
 						{/* Nodes */}
 						<Node 
 							id="gen" 
-							x={150} y={100} 
+							x={genX} y={topY} 
 							icon={BrainCircuit} 
 							label="Generator" 
-							color="#d977f0" 
+							color="#ff7fb2" 
 							active={state.activeNode === "generator"} 
 						/>
 						<Node 
 							id="ver" 
-							x={400} y={100} 
+							x={verX} y={topY} 
 							icon={ShieldCheck} 
 							label="Verifier" 
-							color="#4c9ef5" 
+							color="#4f93ff" 
 							active={state.activeNode === "verifier"} 
 						/>
 						<Node 
 							id="rev" 
-							x={275} y={320} 
+							x={revX} y={bottomY} 
 							icon={RotateCcw} 
 							label="Reviser" 
-							color="#f97316" 
+							color="#ff8438" 
 							active={state.activeNode === "reviser"} 
 						/>
 
@@ -327,7 +343,7 @@ const AletheiaSimulation: React.FC = () => {
 						<div 
 							className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-slate-900 border border-slate-700 p-4 rounded shadow-2xl transition-all duration-300"
 							style={{ 
-								width: 140, 
+								width: narrow ? 120 : 140,
 								height: 180,
 								borderColor: getDraftColor(),
 								boxShadow: `0 0 20px ${getDraftColor()}20`
@@ -345,7 +361,7 @@ const AletheiaSimulation: React.FC = () => {
 										className="h-1 rounded-full transition-all duration-500"
 										style={{ 
 											width: `${30 + Math.random() * 70}%`,
-											backgroundColor: state.draftQuality > (i * 0.15) ? getDraftColor() : "#22272f",
+											backgroundColor: state.draftQuality > (i * 0.15) ? getDraftColor() : "#292824",
 											opacity: state.hallucinationRisk > 0.4 && i > 3 ? 0.3 : 1
 										}}
 									/>
@@ -361,7 +377,7 @@ const AletheiaSimulation: React.FC = () => {
 
 						{/* Web Tool Icon */}
 						<div 
-							className={`absolute top-[200px] right-[50px] flex flex-col items-center gap-2 transition-opacity duration-300 ${state.searchActive ? "opacity-100" : "opacity-30"}`}
+							className={`absolute top-[200px] right-1 sm:right-[50px] flex flex-col items-center gap-2 transition-opacity duration-300 ${state.searchActive ? "opacity-100" : "opacity-30"}`}
 						>
 							<div className="w-10 h-10 rounded-full bg-amber-900/30 border border-amber-500/50 flex items-center justify-center">
 								<Search size={16} className="text-amber-400" />
@@ -375,14 +391,14 @@ const AletheiaSimulation: React.FC = () => {
 								<div className={`p-6 rounded-xl border flex flex-col items-center gap-3 ${state.phase === "ACCEPTED" ? "bg-emerald-900/20 border-emerald-500" : "bg-red-900/20 border-red-500"}`}>
 									{state.phase === "ACCEPTED" ? <CheckCircle2 size={40} className="text-emerald-400" /> : <AlertTriangle size={40} className="text-red-400" />}
 									<h3 className={`font-mono text-lg font-bold ${state.phase === "ACCEPTED" ? "text-emerald-400" : "text-red-400"}`}>
-										{state.phase === "ACCEPTED" ? "PUBLICATION READY" : "REJECTED"}
+										{state.phase === "ACCEPTED" ? "Publication ready" : "Rejected"}
 									</h3>
 									<p className="text-xs text-slate-300 max-w-[200px] text-center">{state.lastLog}</p>
 									<button 
 										onClick={reset}
 										className="mt-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded text-xs text-slate-200 font-mono transition-colors"
 									>
-										START_NEW_DRAFT
+										Start new draft
 									</button>
 								</div>
 							</div>
@@ -402,19 +418,19 @@ const AletheiaSimulation: React.FC = () => {
 						{!isRunning && state.phase !== "ACCEPTED" && state.phase !== "FAILED" ? (
 							<SchematicButton onClick={startSimulation} variant="primary">
 								<div className="flex items-center gap-2">
-									<Play size={14} /> INITIALIZE_AGENT
+									<Play size={14} /> Initialize agent
 								</div>
 							</SchematicButton>
 						) : (state.phase === "ACCEPTED" || state.phase === "FAILED") ? (
 							<SchematicButton onClick={reset} variant="secondary">
 								<div className="flex items-center gap-2">
-									<RefreshCw size={14} /> RESET
+									<RefreshCw size={14} /> Reset
 								</div>
 							</SchematicButton>
 						) : (
 							<SchematicButton onClick={stop} variant="secondary">
 								<div className="flex items-center gap-2">
-									<Pause size={14} /> PAUSE
+									<Pause size={14} /> Pause
 								</div>
 							</SchematicButton>
 						)}

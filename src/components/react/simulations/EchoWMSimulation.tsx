@@ -183,14 +183,14 @@ const EchoWMSimulation: React.FC = () => {
 
 		const css = getComputedStyle(document.documentElement);
 		const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-		/** "var(--purple)" -> "#8b6cf2". Canvas needs a resolved colour. */
+		/** "var(--purple)" -> "#b79bff". Canvas needs a resolved colour. */
 		const resolve = (token: string, fallback: string) => {
 			const m = token.match(/var\((--[\w-]+)\)/);
 			return m ? v(m[1], fallback) : token;
 		};
 
 		ctx.clearRect(0, 0, width, height);
-		ctx.fillStyle = v("--bg0h", "#080a0d");
+		ctx.fillStyle = v("--bg0h", "#0d0c0a");
 		ctx.fillRect(0, 0, width, height);
 
 		// Fit every path, so switching calibration visibly changes the extent.
@@ -211,7 +211,7 @@ const EchoWMSimulation: React.FC = () => {
 		const px = (p: Pose) => [p.x * scale + cx, p.z * scale + cy] as const;
 
 		// Metric grid — one line per metre, so scale is readable rather than implied.
-		ctx.strokeStyle = v("--bg2", "#22272f");
+		ctx.strokeStyle = v("--bg2", "#292824");
 		ctx.lineWidth = 1;
 		const gridStep = Math.max(scale, 12);
 		for (let gx = cx % gridStep; gx < width; gx += gridStep) {
@@ -237,7 +237,7 @@ const EchoWMSimulation: React.FC = () => {
 			// readable; the offset is in screen pixels and never changes the geometry.
 			const off = (idx - (paths.length - 1) / 2) * 2.6;
 
-			const stroke = resolve(path.color, "#98a2ae");
+			const stroke = resolve(path.color, "#a8a49b");
 			ctx.strokeStyle = stroke;
 			ctx.lineWidth = 2.4;
 			ctx.lineJoin = "round";
@@ -284,8 +284,8 @@ const EchoWMSimulation: React.FC = () => {
 		});
 
 		// Scale bar: one metre, so "metric-scale" is something you can measure.
-		ctx.strokeStyle = v("--fg4", "#6b7583");
-		ctx.fillStyle = v("--fg4", "#6b7583");
+		ctx.strokeStyle = v("--fg4", "#918d84");
+		ctx.fillStyle = v("--fg4", "#918d84");
 		ctx.lineWidth = 1;
 		const barY = height - 14;
 		ctx.beginPath();
@@ -296,7 +296,7 @@ const EchoWMSimulation: React.FC = () => {
 		ctx.moveTo(14 + scale, barY - 3);
 		ctx.lineTo(14 + scale, barY + 3);
 		ctx.stroke();
-		ctx.font = "10px ui-monospace, monospace";
+		ctx.font = "12px 'Special Gothic', sans-serif";
 		ctx.fillText("1 m", 18 + scale, barY + 3);
 	}, [paths, width, head, calibrated, thirdPerson]);
 
@@ -330,7 +330,7 @@ const EchoWMSimulation: React.FC = () => {
 			</SchematicCard>
 
 			<div className="grid gap-4 md:grid-cols-2">
-				<SchematicCard title="CAMERA INTENT">
+				<SchematicCard title="Camera intent">
 					<span className="text-[11px] font-mono text-mute block mb-1.5">discrete commands</span>
 					<div className="flex flex-wrap gap-1.5 mb-4">
 						{COMMANDS.map((c) => (
@@ -426,7 +426,7 @@ const EchoWMSimulation: React.FC = () => {
 				</SchematicCard>
 			</div>
 
-			<SchematicCard title="WHAT TO TRY">
+			<SchematicCard title="What to try">
 				<ul className="text-[12.5px] text-ink2 leading-relaxed flex flex-col gap-2">
 					<li>
 						<TechBadge label="calibration off" /> — the three paths fan apart and the spread jumps. The same

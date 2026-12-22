@@ -1,6 +1,8 @@
 ---
 title: "Beyond the Vibes: Why Verifiable Rewards (RLVR) is the New Scaling Law"
 subtitle: "Moving from subjective human 'vibes' to objective ground-truth verification in the quest for AGI reasoning."
+claim: "Reward a model for being right, not for sounding right."
+topic: reasoning
 date: 2025-01-24
 status: RESEARCH
 category: paper

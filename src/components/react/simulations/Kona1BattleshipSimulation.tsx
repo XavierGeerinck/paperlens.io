@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	Activity,
 	BrainCircuit,
@@ -548,15 +548,15 @@ const derivePhase = (
 	hardViolations: number,
 ): string => {
 	if (hardViolations === 0 && energy < 35) {
-		return "STEP 4 · GLOBAL MINIMUM REACHED";
+		return "Step 4 · global minimum reached";
 	}
 	if (step < 10) {
-		return "STEP 1 · INITIAL HIGH-ENERGY STATE";
+		return "Step 1 · initial high-energy state";
 	}
 	if (hardViolations > 0 && energy > 70) {
-		return "STEP 2 · CONTINUOUS GRADIENT DESCENT";
+		return "Step 2 · continuous gradient descent";
 	}
-	return "STEP 3 · HOLISTIC PARALLEL REVISION";
+	return "Step 3 · holistic parallel revision";
 };
 
 const createInitialLogits = () => {
@@ -661,8 +661,11 @@ const Kona1BattleshipSimulation: FC = () => {
 		},
 	);
 
+	// a changed setting starts over; the first render has nothing to start over from
+	const settled = useRef(false);
 	useEffect(() => {
-		reset();
+		if (settled.current) reset();
+		settled.current = true;
 	}, [reset]);
 
 	useEffect(() => {
@@ -825,18 +828,18 @@ const Kona1BattleshipSimulation: FC = () => {
 										const clue = FIXED_BY_CELL.get(cell);
 										const inReference = SOLUTION_MASK[cell] === 1;
 
-										let borderColor = "rgba(51,65,85,0.65)";
-										if (showReference && inReference) borderColor = "#66e3b5";
-										if (clue?.target === 1) borderColor = "#35d492";
-										if (clue?.target === 0) borderColor = "#323944";
+										let borderColor = "rgba(61, 59, 54,0.65)";
+										if (showReference && inReference) borderColor = "#82d893";
+										if (clue?.target === 1) borderColor = "#4cc764";
+										if (clue?.target === 0) borderColor = "#3d3b36";
 
 										const bg = clue
 											? clue.target === 1
-												? "rgba(16,185,129,0.5)"
-												: "rgba(51,65,85,0.38)"
+												? "rgba(76, 199, 100,0.5)"
+												: "rgba(61, 59, 54,0.38)"
 											: active
-												? `rgba(56,189,248,${0.24 + occupancy * 0.62})`
-												: `rgba(15,23,42,${0.6 + (1 - occupancy) * 0.25})`;
+												? `rgba(92, 203, 235,${0.24 + occupancy * 0.62})`
+												: `rgba(13, 12, 10,${0.6 + (1 - occupancy) * 0.25})`;
 
 										return (
 											<div
@@ -1016,7 +1019,7 @@ const Kona1BattleshipSimulation: FC = () => {
 								<polyline
 									points={tracePoints}
 									fill="none"
-									stroke="#35d492"
+									stroke="#4cc764"
 									strokeWidth="1.2"
 								/>
 							)}

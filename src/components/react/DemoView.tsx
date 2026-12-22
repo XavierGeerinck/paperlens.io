@@ -1,52 +1,65 @@
-import type { FC } from "react";
+import { type FC, type LazyExoticComponent, lazy, Suspense, useEffect, useState } from "react";
+import { OnScreen } from "../../hooks/useSimulation";
 
 interface DemoViewProps {
 	simulationName?: string;
 }
 
-// Dynamically import all simulations
-const modules = import.meta.glob<React.ComponentType>('./simulations/*.tsx', { eager: true, import: 'default' });
+/**
+ * Every file in ./simulations is picked up by name. Each is its own chunk: a
+ * page carries one simulation, so it should not download forty.
+ */
+const modules = import.meta.glob<FC>("./simulations/*.tsx", { import: "default" });
 
-const REGISTRY: Record<string, FC> = {};
+const REGISTRY: Record<string, LazyExoticComponent<FC>> = {};
 
-// Build registry from dynamic imports
-Object.entries(modules).forEach(([path, component]) => {
-	// Extract filename: ./simulations/MySim.tsx -> MySim
-	const name = path.split('/').pop()?.replace(/\.tsx$/, '');
-
-	if (name) {
-		REGISTRY[name] = component as FC;
-
-		// Support "ShortName" if the filename ends with "Simulation"
-		// (e.g. BrainMimeticSimulation -> BrainMimetic) to match legacy usage
-		if (name.endsWith('Simulation')) {
-			const shortName = name.replace(/Simulation$/, '');
-			if (shortName && !REGISTRY[shortName]) {
-				REGISTRY[shortName] = component as FC;
-			}
-		}
-	}
-});
+for (const [path, load] of Object.entries(modules)) {
+	// ./simulations/MySim.tsx -> MySim
+	const name = path.split("/").pop()!.replace(/\.tsx$/, "");
+	const Component = lazy(async () => ({ default: await load() }));
+	REGISTRY[name] = Component;
+	// "BrainMimetic" finds BrainMimeticSimulation, which older entries rely on
+	REGISTRY[name.replace(/Simulation$/, "")] ??= Component;
+}
 
 const DemoView: FC<DemoViewProps> = ({ simulationName }) => {
+	const [onScreen, setOnScreen] = useState(false);
+
+	useEffect(() => {
+		// the island itself is empty until the simulation has loaded, so its panel is watched instead
+		const panel = document.getElementById("simulation");
+		if (!panel) return setOnScreen(true);
+		const observer = new IntersectionObserver((e) => setOnScreen(e[e.length - 1].isIntersecting), {
+			rootMargin: "-20% 0px",
+		});
+		observer.observe(panel);
+		return () => observer.disconnect();
+	}, []);
+
 	const Component = simulationName ? REGISTRY[simulationName] : null;
 
 	if (!Component) {
 		return (
-			<div className="border border-bg2 bg-bg0h rounded-lg p-6">
-				<p className="text-ink2 text-sm">
-					<span className="text-danger-400">error:</span> simulation{' '}
-					<span className="text-amber-400">{simulationName ?? '(none)'}</span> is not in the registry.
+			<div className="p-6 text-[16px] text-ink1">
+				<p>
+					The simulation <b className="text-ink">{simulationName ?? "(none)"}</b> is not in the registry.
 				</p>
-				<p className="text-ink4 text-xs mt-2">
-					Add <span className="text-ink2">src/components/react/simulations/{simulationName ?? 'Name'}.tsx</span>{' '}
-					and it loads here automatically. The written entry below is unaffected.
+				<p className="mt-2 text-ink4">
+					Add src/components/react/simulations/{simulationName ?? "Name"}.tsx and it loads here on its own. The
+					article is unaffected.
 				</p>
 			</div>
 		);
 	}
 
-	return <Component />;
+	// an empty fallback keeps the island `:empty`, which is what holds its space open
+	return (
+		<OnScreen.Provider value={onScreen}>
+			<Suspense fallback={null}>
+				<Component />
+			</Suspense>
+		</OnScreen.Provider>
+	);
 };
 
 export default DemoView;

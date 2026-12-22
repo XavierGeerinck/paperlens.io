@@ -7,6 +7,7 @@ import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import remarkMermaid from './src/lib/remark-mermaid.mjs';
+import remarkShortVersion from './src/lib/remark-short-version.mjs';
 
 import mdx from '@astrojs/mdx';
 
@@ -59,7 +60,7 @@ export default defineConfig({
     shikiConfig: {
       theme: 'github-dark',
     },
-    remarkPlugins: [remarkMath, remarkMermaid],
+    remarkPlugins: [remarkMath, remarkMermaid, remarkShortVersion],
     rehypePlugins: [rehypeKatex],
   },
 });

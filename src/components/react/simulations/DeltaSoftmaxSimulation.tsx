@@ -168,7 +168,7 @@ const DeltaSoftmaxSimulation: React.FC = () => {
 				<div
 					style={{
 						width: `${(stale / maxResident) * 100}%`,
-						background: "#f87171",
+						background: "#ff5c4d",
 					}}
 					title={`${stale} stale entries still resident`}
 				/>
@@ -179,7 +179,7 @@ const DeltaSoftmaxSimulation: React.FC = () => {
 	return (
 		<div className="flex flex-col gap-4">
 			<SchematicCard
-				title="DELTA-SOFTMAX // KEY-SELECTIVE ERASURE TOY"
+				title="DELTA-SOFTMAX // Key-selective erasure TOY"
 				status="toy: keys, drift and overwrites invented, paper numbers in the entry"
 			>
 				<div className="flex flex-wrap gap-2 mb-4">
@@ -203,7 +203,7 @@ const DeltaSoftmaxSimulation: React.FC = () => {
 				</p>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
 					<DataReadout label="WRITES" value={`${params.writes}`} />
-					<DataReadout label="ENTRIES ERASED" value={`${result.erased}`} />
+					<DataReadout label="Entries erased" value={`${result.erased}`} />
 					<DataReadout
 						label="EARLY FACTS, DECAY STRENGTH"
 						value={`${(result.decayStrength * 100).toFixed(0)}%`}
@@ -211,16 +211,16 @@ const DeltaSoftmaxSimulation: React.FC = () => {
 					<DataReadout label="EARLY FACTS, ERASURE" value="100% if not overwritten" />
 				</div>
 				{bar(
-					"APPEND-ONLY MEMORY",
+					"Append-only memory",
 					result.appendResident,
 					result.appendStale,
-					"rgba(148,163,184,0.55)",
+					"rgba(168, 164, 155,0.55)",
 				)}
 				{bar(
-					"KEY-SELECTIVE ERASURE",
+					"Key-selective erasure",
 					result.deltaResident,
 					result.deltaStale,
-					"#14b8a6",
+					"#5ccbeb",
 				)}
 				<p className="text-[11px] font-mono text-mute">
 					Red is stale entries still resident, competing with their replacements.

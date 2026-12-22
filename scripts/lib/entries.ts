@@ -24,6 +24,8 @@ export interface Entry {
 	tags: string[];
 	simulation?: string;
 	coverImage?: string;
+	claim?: string;
+	topic?: string;
 	featured: boolean;
 }
 
@@ -88,6 +90,8 @@ export function readEntries(dir = ENTRY_DIR): Entry[] {
 			tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
 			simulation: str("simulation"),
 			coverImage: str("coverImage"),
+			claim: str("claim"),
+			topic: str("topic"),
 			featured: str("featured") === "true",
 		} satisfies Entry;
 	});

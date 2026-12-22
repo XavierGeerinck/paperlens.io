@@ -149,11 +149,11 @@ const Bar: React.FC<{ label: string; value: number; display: string; color: stri
 const tokenStyle = (status: BlockToken["status"]): React.CSSProperties => {
 	switch (status) {
 		case "accepted":
-			return { background: "rgba(52, 211, 153, 0.15)", color: "var(--mint)" };
+			return { background: "rgba(76, 199, 100, 0.15)", color: "var(--mint)" };
 		case "rejected":
-			return { background: "rgba(244, 114, 182, 0.18)", color: "var(--rose)" };
+			return { background: "rgba(255, 127, 178, 0.18)", color: "var(--rose)" };
 		case "correction":
-			return { background: "rgba(56, 189, 248, 0.15)", color: "var(--aqua)" };
+			return { background: "rgba(92, 203, 235, 0.15)", color: "var(--aqua)" };
 		default:
 			return { background: "transparent", color: "var(--ink4)" };
 	}
@@ -208,8 +208,8 @@ const LoopMaxSimulation: React.FC = () => {
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
 					<DataReadout label="MEAN ACCEPTED / BLOCK" value={`${result.accepted.toFixed(1)} tokens`} />
 					<DataReadout label="TOKENS / FULL-DEPTH PASS" value={`${result.tokensPerRound.toFixed(1)} tokens`} />
-					<DataReadout label="SPEEDUP VS AUTOREGRESSIVE" value={`${result.speedup.toFixed(2)}x`} />
-					<DataReadout label="DRAFT SHARE OF COST" value={`${Math.round((result.draftCost / result.costPerRound) * 100)}%`} />
+					<DataReadout label="Speedup vs autoregressive" value={`${result.speedup.toFixed(2)}x`} />
+					<DataReadout label="Draft share of cost" value={`${Math.round((result.draftCost / result.costPerRound) * 100)}%`} />
 				</div>
 
 				<div className="flex flex-col gap-3 mb-4">

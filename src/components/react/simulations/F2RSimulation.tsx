@@ -218,8 +218,8 @@ const Bar: React.FC<{ label: string; value: number; display: string; color: stri
 );
 
 const drawStyle = (step: DrawStep): React.CSSProperties => {
-	if (step.stopping) return { background: "rgba(52, 211, 153, 0.15)", color: "var(--mint)" };
-	if (step.answer === 0) return { background: "rgba(56, 189, 248, 0.10)", color: "var(--aqua)" };
+	if (step.stopping) return { background: "rgba(76, 199, 100, 0.15)", color: "var(--mint)" };
+	if (step.answer === 0) return { background: "rgba(92, 203, 235, 0.10)", color: "var(--aqua)" };
 	return { background: "transparent", color: "var(--ink4)" };
 };
 
@@ -264,14 +264,14 @@ const F2RSimulation: React.FC = () => {
 				</p>
 
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="MEAN ROLLOUTS (F2R)" value={`${result.meanRollouts.toFixed(2)} draws`} />
+					<DataReadout label="Mean rollouts (F2R)" value={`${result.meanRollouts.toFixed(2)} draws`} />
 					<DataReadout
-						label="AGREES WITH MODAL ANSWER"
+						label="Agrees with modal answer"
 						value={`${Math.round(result.modalAgreement * 100)}%`}
 					/>
-					<DataReadout label="COST VS 64-VOTE MAJORITY" value={`${result.costVs64.toFixed(1)}%`} />
+					<DataReadout label="Cost vs 64-vote majority" value={`${result.costVs64.toFixed(1)}%`} />
 					<DataReadout
-						label="FIXED 3-VOTE AGREEMENT"
+						label="Fixed 3-vote agreement"
 						value={`${Math.round(result.fixed3Agreement * 100)}%`}
 					/>
 				</div>

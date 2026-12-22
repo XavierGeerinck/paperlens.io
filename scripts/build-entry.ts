@@ -18,6 +18,7 @@ import { catalogue } from "./catalogue";
 import { fetchPaper } from "./lib/sources";
 import { ask, askJsonChecked, assertModelAvailable, model } from "./lib/llm";
 import { $ } from "bun";
+import { TOPICS, TOPIC_KEYS, type Topic } from "../src/lib/topics";
 
 const CONTENT_DIR = "src/content/ideas";
 const SIM_DIR = "src/components/react/simulations";
@@ -26,6 +27,8 @@ interface EntryPlan {
 	slug: string;
 	title: string;
 	subtitle: string;
+	claim: string;
+	topic: Topic;
 	impact: string;
 	readTime: string;
 	category: "idea" | "paper" | "deep-dive" | "tutorial" | "concept";
@@ -45,6 +48,8 @@ const PLAN_SCHEMA = {
 			"slug",
 			"title",
 			"subtitle",
+			"claim",
+			"topic",
 			"impact",
 			"readTime",
 			"category",
@@ -59,6 +64,8 @@ const PLAN_SCHEMA = {
 			slug: { type: "string" },
 			title: { type: "string" },
 			subtitle: { type: "string" },
+			claim: { type: "string" },
+			topic: { type: "string", enum: TOPIC_KEYS },
 			impact: { type: "string" },
 			readTime: { type: "string" },
 			category: { type: "string", enum: ["idea", "paper", "deep-dive", "tutorial", "concept"] },
@@ -75,6 +82,8 @@ const PLAN_SCHEMA = {
 const MIN_WORDS = 600;
 const MIN_HEADINGS = 4;
 const MIN_SIM_LINES = 150;
+/** beyond this the headline fills the first screen and pushes the simulation off it */
+const MAX_CLAIM_WORDS = 18;
 
 /**
  * Reject output that is structurally hollow.
@@ -117,6 +126,15 @@ export function planProblems(p: EntryPlan, truncated: boolean): string[] {
 	// The slug becomes a file path, a branch name and a URL, and nobody reads it
 	// before an unattended build uses it for all three.
 	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.slug ?? "")) bad.push(`slug "${p.slug}" is not kebab-case`);
+
+	// The claim is the largest type on the page and the entry's line on the home page.
+	const claim = p.claim?.trim() ?? "";
+	const length = claim.split(/\s+/).filter(Boolean).length;
+	if (length < 5 || length > MAX_CLAIM_WORDS)
+		bad.push(`claim is ${length} words, needs 5 to ${MAX_CLAIM_WORDS}`);
+	if (claim && !/[.?!]$/.test(claim)) bad.push("claim is not a full sentence with its own full stop");
+	if (/[—–$*_`]/.test(claim)) bad.push("claim contains a dash or markup; it is set as plain text");
+	if (!TOPIC_KEYS.includes(p.topic)) bad.push(`topic "${p.topic}" is not one of ${TOPIC_KEYS.join(", ")}`);
 
 	return bad;
 }
@@ -202,6 +220,8 @@ function frontmatter(p: EntryPlan, pdfUrl: string, date: string): string {
 		"---",
 		`title: ${esc(p.title)}`,
 		`subtitle: ${esc(p.subtitle)}`,
+		`claim: ${esc(p.claim.trim())}`,
+		`topic: ${p.topic}`,
 		`date: ${date}`,
 		`status: ${p.status}`,
 		`category: ${p.category}`,
@@ -278,7 +298,13 @@ async function main() {
 			"Write the entry. Return JSON.",
 			"",
 			"- `slug`: kebab-case, contains the searchable name of the artefact.",
-			"- `body`: the markdown body only, no frontmatter. Start at `# Executive Summary`.",
+			"- `claim`: the headline of the page. One plain sentence, 5 to 18 words, that someone",
+			"  outside AI understands and wants to read on from. Say what happens, not what the",
+			"  paper is called: 'The robot knows what to do. It doesn’t know when.', 'Stop asking",
+			"  once an answer shows up twice.' No acronyms, no paper or model names unless they are",
+			"  the subject, no dashes, no hype. It must be true as written.",
+			`- \`topic\`: ${TOPIC_KEYS.map((key) => `'${key}' (${TOPICS[key].label})`).join(", ")}.`,
+			"- `body`: the markdown body only, no frontmatter. Start at `## Executive Summary`.",
 			"  Use `##` headings that answer the obvious follow-up questions. Include one",
 			"  mermaid diagram in a ```mermaid fence, KaTeX math with $...$ and $$...$$ where",
 			"  it adds precision, a markdown table of results, and a Python implementation",
@@ -315,7 +341,7 @@ async function main() {
 	// Numeric claims the abstract does not support. Not fatal — the entry may
 	// legitimately cite a related work — but it decides whether this is safe to
 	// merge without a human reading it.
-	const claims = unsupportedNumbers(plan.body, paper.abstract);
+	const claims = unsupportedNumbers(`${plan.claim}\n\n${plan.body}`, paper.abstract);
 	if (claims.length) {
 		console.error(`\n  ! ${claims.length} number(s) not found in the abstract: ${claims.join(", ")}`);
 		console.error("    a human should check these before this is published");
@@ -370,10 +396,18 @@ async function main() {
 		"  var(--bg1), var(--bg2), var(--bg3). Tailwind semantic classes are available",
 		"  too: bg-bg0, text-ink, text-ink1, text-ink2, text-ink4, text-mute, border-bg2,",
 		"  text-mint-400, text-amber-400. No raw hex, no light theme.",
+		"- The accent is var(--c), the paper colour the page gives this entry. Use it for the",
+		"  one thing the reader should watch.",
 		"- CRITICAL: a canvas cannot resolve CSS variables. `ctx.strokeStyle =",
 		"  'var(--purple)'` is invalid and silently keeps the previous colour. Resolve",
 		"  tokens first with getComputedStyle(document.documentElement).getPropertyValue,",
 		"  and pass the resolved string to the canvas.",
+		"",
+		"# Type",
+		"- Labels, buttons and titles are plain sentence case: 'Partner pauses for', not",
+		"  'PARTNER_PAUSE'. No uppercase, no letter-spacing, no monospace except for code.",
+		"- Nothing smaller than text-[12px]. Say what a control does in words a non-specialist knows.",
+		"- The page already lays down a black panel. Do not add an outer frame or background.",
 		"",
 		"# If you draw on a canvas",
 		"- Size it to its container with a ResizeObserver on a wrapper div, and set",

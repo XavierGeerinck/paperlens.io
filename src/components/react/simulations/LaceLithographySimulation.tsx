@@ -229,7 +229,7 @@ const LaceLithographySimulation: React.FC = () => {
     if (!cv) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
-    ctx.fillStyle = "rgb(2,6,23)";
+    ctx.fillStyle = "rgb(0, 0, 0)";
     ctx.fillRect(0, 0, W, H);
 
     // ── render one side's chip cross-section ─────────────────────────────────
@@ -247,10 +247,10 @@ const LaceLithographySimulation: React.FC = () => {
 
       // ── Si substrate ─────────────────────────────────────────────────────
       const sg = ctx.createLinearGradient(0, SUB_Y, 0, SUB_BOT);
-      sg.addColorStop(0, "#1a2a4a"); sg.addColorStop(1, "#0f1729");
+      sg.addColorStop(0, "#292824"); sg.addColorStop(1, "#0d0c0a");
       ctx.fillStyle = sg;
       ctx.fillRect(xOrig + MX, SUB_Y, sW - MX * 2, SUB_H);
-      ctx.strokeStyle = "rgba(99,102,241,0.06)";
+      ctx.strokeStyle = "rgba(183, 155, 255,0.06)";
       ctx.lineWidth = 0.5;
       for (let x = xOrig + MX; x < xOrig + sW - MX; x += 10) {
         ctx.beginPath(); ctx.moveTo(x, SUB_Y); ctx.lineTo(x, SUB_BOT); ctx.stroke();
@@ -261,25 +261,25 @@ const LaceLithographySimulation: React.FC = () => {
         const ep = etchProg[c];
         const x  = cx(c);
         if (ep >= 1) {
-          ctx.fillStyle = "rgba(26,42,74,0.45)";
+          ctx.fillStyle = "rgba(41, 40, 36,0.45)";
           ctx.fillRect(x, OX_Y, CW - 0.5, OX_H);
         } else if (ep > 0) {
           const etcH    = OX_H * (1 - ep);
           const etcTopY = OX_BOT - etcH;
-          ctx.fillStyle = "rgba(100,116,139,0.82)";
+          ctx.fillStyle = "rgba(145, 141, 132,0.82)";
           ctx.fillRect(x, OX_Y, CW - 0.5, OX_H - etcH);
           const gl = ctx.createLinearGradient(0, etcTopY - 4, 0, etcTopY + 4);
-          gl.addColorStop(0, "rgba(56,189,248,0)");
-          gl.addColorStop(0.5, "rgba(56,189,248,0.75)");
-          gl.addColorStop(1, "rgba(56,189,248,0)");
+          gl.addColorStop(0, "rgba(92, 203, 235,0)");
+          gl.addColorStop(0.5, "rgba(92, 203, 235,0.75)");
+          gl.addColorStop(1, "rgba(92, 203, 235,0)");
           ctx.fillStyle = gl;
           ctx.fillRect(x - 1, etcTopY - 4, CW + 1, 8);
         } else {
-          ctx.fillStyle = devProg[c] >= 0.98 ? "rgba(148,163,184,0.5)" : "rgba(100,116,139,0.82)";
+          ctx.fillStyle = devProg[c] >= 0.98 ? "rgba(168, 164, 155,0.5)" : "rgba(145, 141, 132,0.82)";
           ctx.fillRect(x, OX_Y, CW - 0.5, OX_H);
         }
       }
-      ctx.strokeStyle = "rgba(148,163,184,0.12)"; ctx.lineWidth = 0.5;
+      ctx.strokeStyle = "rgba(168, 164, 155,0.12)"; ctx.lineWidth = 0.5;
       ctx.strokeRect(xOrig + MX, OX_Y, sW - MX * 2, OX_H);
 
       // ── Photoresist ──────────────────────────────────────────────────────
@@ -302,26 +302,26 @@ const LaceLithographySimulation: React.FC = () => {
         ctx.fillStyle = `rgba(${rr},${gg},${bb},${(1 - dp) * 0.9})`;
         ctx.fillRect(x, resTop, CW - 0.5, remainH);
       }
-      ctx.strokeStyle = "rgba(74,222,128,0.08)"; ctx.lineWidth = 0.5;
+      ctx.strokeStyle = "rgba(76, 199, 100,0.08)"; ctx.lineWidth = 0.5;
       ctx.strokeRect(xOrig + MX, RES_Y, sW - MX * 2, RES_H);
 
       // ── h-BN Mask ────────────────────────────────────────────────────────
-      ctx.fillStyle = "#242e3d";
+      ctx.fillStyle = "#292824";
       ctx.fillRect(xOrig + MX, MASK_Y, sW - MX * 2, MASK_H);
       for (const [s, w] of GAPS) {
-        ctx.fillStyle = "rgba(2,6,23,0.92)";
+        ctx.fillStyle = "rgba(0, 0, 0,0.92)";
         ctx.fillRect(cx(s), MASK_Y, w * CW, MASK_H);
-        ctx.strokeStyle = "rgba(148,163,184,0.3)"; ctx.lineWidth = 0.5;
+        ctx.strokeStyle = "rgba(168, 164, 155,0.3)"; ctx.lineWidth = 0.5;
         ctx.strokeRect(cx(s), MASK_Y, w * CW, MASK_H);
       }
-      ctx.strokeStyle = "rgba(148,163,184,0.18)"; ctx.lineWidth = 0.5;
+      ctx.strokeStyle = "rgba(168, 164, 155,0.18)"; ctx.lineWidth = 0.5;
       ctx.strokeRect(xOrig + MX, MASK_Y, sW - MX * 2, MASK_H);
 
       // ── DIFFRACTION VISUALIZATION ZONE ───────────────────────────────────
       // This is the key educational element:
       // EUV: beam fans OUT as a wide cone (overlapping cones → dose bleeds between features)
       // He*: beam travels STRAIGHT DOWN (tight column, no overlap)
-      ctx.fillStyle = "rgba(2,6,23,0.5)";
+      ctx.fillStyle = "rgba(0, 0, 0,0.5)";
       ctx.fillRect(xOrig + MX, DIFF_Y, sW - MX * 2, DIFF_H);
 
       for (const [s, w] of GAPS) {
@@ -367,8 +367,8 @@ const LaceLithographySimulation: React.FC = () => {
       }
 
       // Zone label
-      ctx.fillStyle = isEUV ? "rgba(249,115,22,0.5)" : "rgba(6,182,212,0.5)";
-      ctx.font = "bold 7px 'Courier New',monospace";
+      ctx.fillStyle = isEUV ? "rgba(255, 132, 56,0.5)" : "rgba(92, 203, 235,0.5)";
+      ctx.font = "bold 8.5px 'Special Gothic', sans-serif";
       ctx.textAlign = isEUV ? "right" : "left";
       ctx.fillText(
         isEUV ? "↔ diffracts out wide" : "↕ stays collimated",
@@ -395,7 +395,7 @@ const LaceLithographySimulation: React.FC = () => {
         const BY = OX_BOT + 4;
         ctx.strokeStyle = acc(0.9); ctx.lineWidth = 1;
         ctx.fillStyle   = acc(0.9);
-        ctx.font = "8px 'Courier New',monospace";
+        ctx.font = "9.5px 'Special Gothic', sans-serif";
         for (const [s, w] of GAPS) {
           let lo = s, hi = s + w - 1;
           while (lo > 0 && etchProg[lo - 1] >= 0.9) lo--;
@@ -422,46 +422,46 @@ const LaceLithographySimulation: React.FC = () => {
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.passed ? 1.5 : 1.9, 0, Math.PI * 2);
       ctx.fillStyle = p.side === "L"
-        ? `rgba(251,191,36,${p.alpha})`
-        : `rgba(103,232,249,${p.alpha})`;
+        ? `rgba(255, 196, 0,${p.alpha})`
+        : `rgba(133, 216, 240,${p.alpha})`;
       ctx.fill();
     }
 
     // ── Centre divider ─────────────────────────────────────────────────────
-    ctx.strokeStyle = "rgba(71,85,105,0.4)";
+    ctx.strokeStyle = "rgba(61, 59, 54,0.4)";
     ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(HALF, SRC_Y); ctx.lineTo(HALF, CHART_BOT + 6); ctx.stroke();
     ctx.setLineDash([]);
 
     // ── Side header labels ─────────────────────────────────────────────────
-    ctx.font = "bold 8px 'Courier New',monospace";
+    ctx.font = "bold 9.5px 'Special Gothic', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(249,115,22,0.9)";
+    ctx.fillStyle = "rgba(255, 132, 56,0.9)";
     ctx.fillText("► EUV PHOTON  —  λ = 13.5 nm  (ASML)", HALF / 2, SRC_Y + 9);
-    ctx.fillStyle = "rgba(6,182,212,0.9)";
+    ctx.fillStyle = "rgba(92, 203, 235,0.9)";
     ctx.fillText("► He* ATOM  —  λ = 0.056 nm  (LACE)", HALF + HALF / 2, SRC_Y + 9);
 
     // ── Right-edge layer labels ────────────────────────────────────────────
     ctx.textAlign = "right";
     const lbl = (t: string, y: number, clr: string, fnt?: string) => {
-      ctx.fillStyle = clr; ctx.font = fnt ?? "bold 7px 'Courier New',monospace";
+      ctx.fillStyle = clr; ctx.font = fnt ?? "bold 8.5px 'Special Gothic', sans-serif";
       ctx.fillText(t, W - 1, y);
     };
-    lbl("h-BN mask",    MASK_Y + 9,  "#323944");
-    lbl("↕ beam zone",  DIFF_Y + 20, "#6b7583");
-    lbl("photoresist",  RES_Y + 11,  "#4ade80");
-    lbl("SiO₂ oxide",   OX_Y + 13,   "#98a2ae");
-    lbl("Si substrate", SUB_Y + 13,  "#a992f6");
+    lbl("h-BN mask",    MASK_Y + 9,  "#3d3b36");
+    lbl("↕ beam zone",  DIFF_Y + 20, "#918d84");
+    lbl("photoresist",  RES_Y + 11,  "#4cc764");
+    lbl("SiO₂ oxide",   OX_Y + 13,   "#a8a49b");
+    lbl("Si substrate", SUB_Y + 13,  "#cdb9ff");
     ctx.textAlign = "left";
 
     // ── DOSE PROFILE CHART ────────────────────────────────────────────────
     // Shows lateral dose per column — the quantitative proof
-    ctx.fillStyle = "rgba(8,12,32,0.7)";
+    ctx.fillStyle = "rgba(0, 0, 0,0.7)";
     ctx.fillRect(0, CHART_Y - 16, W, CHART_H + 20);
 
-    ctx.fillStyle = "#22272f"; ctx.font = "bold 7px 'Courier New',monospace";
+    ctx.fillStyle = "#292824"; ctx.font = "bold 8.5px 'Special Gothic', sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("DOSE PROFILE PER COLUMN  ─  red = expose threshold", MX + 2, CHART_Y - 5);
+    ctx.fillText("Dose profile per column  ─  red = expose threshold", MX + 2, CHART_Y - 5);
 
     for (let c = 0; c < NC; c++) {
       const hE = Math.round(dose_euv[c] * CHART_H);
@@ -469,17 +469,17 @@ const LaceLithographySimulation: React.FC = () => {
 
       // Shade masked columns subtly
       if (!inGap(c)) {
-        ctx.fillStyle = "rgba(100,116,139,0.08)";
+        ctx.fillStyle = "rgba(145, 141, 132,0.08)";
         ctx.fillRect(lX(c), CHART_Y, CW - 0.5, CHART_H);
         ctx.fillRect(rX(c), CHART_Y, CW - 0.5, CHART_H);
       }
 
       if (hE > 0) {
-        ctx.fillStyle = dose_euv[c] >= DOSE_THRESH ? "rgba(249,115,22,0.9)" : "rgba(249,115,22,0.38)";
+        ctx.fillStyle = dose_euv[c] >= DOSE_THRESH ? "rgba(255, 132, 56,0.9)" : "rgba(255, 132, 56,0.38)";
         ctx.fillRect(lX(c), CHART_Y + CHART_H - hE, CW - 0.5, hE);
       }
       if (hH > 0) {
-        ctx.fillStyle = dose_he[c] >= DOSE_THRESH ? "rgba(6,182,212,0.9)" : "rgba(6,182,212,0.38)";
+        ctx.fillStyle = dose_he[c] >= DOSE_THRESH ? "rgba(92, 203, 235,0.9)" : "rgba(92, 203, 235,0.38)";
         ctx.fillRect(rX(c), CHART_Y + CHART_H - hH, CW - 0.5, hH);
       }
     }
@@ -493,13 +493,13 @@ const LaceLithographySimulation: React.FC = () => {
 
     // Threshold line
     const thY = CHART_Y + CHART_H - Math.round(DOSE_THRESH * CHART_H);
-    ctx.strokeStyle = "rgba(248,113,113,0.7)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(255, 92, 77,0.7)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.moveTo(MX, thY); ctx.lineTo(HALF - MX, thY);
     ctx.moveTo(HALF + MX, thY); ctx.lineTo(W - MX, thY);
     ctx.stroke(); ctx.setLineDash([]);
 
-    ctx.fillStyle = "rgba(248,113,113,0.7)"; ctx.font = "7px monospace";
+    ctx.fillStyle = "rgba(255, 92, 77,0.7)"; ctx.font = "8.5px 'Special Gothic', sans-serif";
     ctx.textAlign = "right";
     ctx.fillText("expose thr.", HALF - MX - 2, thY - 2);
     ctx.fillText("expose thr.", W - MX - 2, thY - 2);
@@ -510,13 +510,13 @@ const LaceLithographySimulation: React.FC = () => {
       // Find the gap between features 1 and 2 (cols 6-13)
       const midC = Math.round((GAPS[0][0] + GAPS[0][1] + GAPS[1][0]) / 2);
       const midX = lX(midC);
-      ctx.fillStyle = "rgba(249,115,22,0.65)";
-      ctx.font = "bold 7px monospace"; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255, 132, 56,0.65)";
+      ctx.font = "bold 8.5px 'Special Gothic', sans-serif"; ctx.textAlign = "center";
       ctx.fillText("spill!", midX, thY - 8);
     }
 
     // Chart centre divider
-    ctx.strokeStyle = "rgba(71,85,105,0.25)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(61, 59, 54,0.25)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(HALF, CHART_Y - 2); ctx.lineTo(HALF, CHART_BOT + 2); ctx.stroke();
     ctx.setLineDash([]);
 
@@ -524,12 +524,12 @@ const LaceLithographySimulation: React.FC = () => {
     if (phase === "done") {
       const euvEtched = etchProg_euv.filter(v => v >= 0.9).length;
       const heEtched  = etchProg_he.filter( v => v >= 0.9).length;
-      ctx.fillStyle = "rgba(2,6,23,0.9)";
+      ctx.fillStyle = "rgba(0, 0, 0,0.9)";
       ctx.fillRect(0, CHART_BOT + 3, W, 22);
-      ctx.font = "bold 9px 'Courier New',monospace"; ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(249,115,22,0.95)";
+      ctx.font = "bold 11px 'Special Gothic', sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255, 132, 56,0.95)";
       ctx.fillText(`EUV result: ${euvEtched} cols etched — gaps merged, features unresolved`, HALF / 2, CHART_BOT + 15);
-      ctx.fillStyle = "rgba(6,182,212,0.95)";
+      ctx.fillStyle = "rgba(92, 203, 235,0.95)";
       ctx.fillText(`He* result: ${heEtched} cols etched — 3 isolated trenches, perfect pitch`, HALF + HALF / 2, CHART_BOT + 15);
       ctx.textAlign = "left";
     }
@@ -550,7 +550,7 @@ const LaceLithographySimulation: React.FC = () => {
           <canvas
             ref={canvasRef} width={W} height={H}
             className="w-full max-w-2xl border border-slate-700/50 rounded-sm"
-            style={{ background: "rgb(2,6,23)" }}
+            style={{ background: "rgb(0, 0, 0)" }}
           />
 
           {/* Phase tabs */}
@@ -571,7 +571,7 @@ const LaceLithographySimulation: React.FC = () => {
                 <SchematicButton
                   onClick={isRunning ? stop : start}
                   icon={isRunning ? Pause : Play}
-                  label={isRunning ? "PAUSE" : "START EXPOSURE"}
+                  label={isRunning ? "PAUSE" : "Start exposure"}
                   active={isRunning}
                 />
                 <SchematicButton onClick={handleDevelop} icon={FlaskConical} label="DEVELOP →" active={false} />
@@ -581,10 +581,10 @@ const LaceLithographySimulation: React.FC = () => {
               <span className="text-[10px] font-mono text-amber-400 py-1 px-2 border border-amber-800/50">DEVELOPING…</span>
             )}
             {phase === "develop" && devComplete && (
-              <SchematicButton onClick={handleEtch} icon={Cpu} label="PLASMA ETCH →" active={false} />
+              <SchematicButton onClick={handleEtch} icon={Cpu} label="Plasma etch →" active={false} />
             )}
             {phase === "etch" && !etchComplete && (
-              <span className="text-[10px] font-mono text-sky-400 py-1 px-2 border border-sky-800/50">PLASMA ETCHING…</span>
+              <span className="text-[10px] font-mono text-sky-400 py-1 px-2 border border-sky-800/50">Plasma etchING…</span>
             )}
             {phase === "done" && (
               <span className="text-[10px] font-mono text-emerald-400 py-1 px-2 border border-emerald-700/50">
@@ -653,10 +653,10 @@ const LaceLithographySimulation: React.FC = () => {
       </div>
 
       {/* How to use */}
-      <SchematicCard title="WHAT TO WATCH">
+      <SchematicCard title="What to watch">
         <div className="flex flex-col gap-2 text-xs font-mono text-slate-400">
           <div className="flex gap-2 items-start">
-            <span className="text-slate-300 font-bold shrink-0">BEAM ZONE</span>
+            <span className="text-slate-300 font-bold shrink-0">Beam zone</span>
             <span>
               The orange/cyan shaded zone between the mask and resist shows the beam shape <em>immediately
               after the mask</em>. EUV fans into a wide trapezoid — you can already
@@ -664,19 +664,19 @@ const LaceLithographySimulation: React.FC = () => {
             </span>
           </div>
           <div className="flex gap-2 items-start">
-            <span className="text-slate-300 font-bold shrink-0">RESIST</span>
+            <span className="text-slate-300 font-bold shrink-0">Resist</span>
             <span>
-              Click <span className="text-slate-200">START EXPOSURE</span>. Watch the resist colour
+              Click <span className="text-slate-200">Start exposure</span>. Watch the resist colour
               change: dark olive = low dose, bright red = exposed (above threshold). EUV turns whole
               rows red; He* only lights up the 3 columns directly below each opening.
             </span>
           </div>
           <div className="flex gap-2 items-start">
-            <span className="text-slate-300 font-bold shrink-0">CHART</span>
+            <span className="text-slate-300 font-bold shrink-0">Chart</span>
             <span>
               The dose chart grows in real time. EUV bars exceed the red threshold line
               <em> between</em> the mask openings — the features cannot be resolved. He* bars only
-              exceed it <em>at</em> the mask openings. Click DEVELOP → PLASMA ETCH to see the
+              exceed it <em>at</em> the mask openings. Click Develop, then Plasma etch, to see the
               final trench widths.
             </span>
           </div>

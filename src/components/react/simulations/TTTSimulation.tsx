@@ -138,7 +138,7 @@ const TTTSimulation: FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="CONTEXT_SCALING_SIMULATION">
+			<SchematicCard title="Context scaling simulation">
 				<div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
 					{/* Controls */}
 					<div className="space-y-4 lg:col-span-1">
@@ -176,7 +176,7 @@ const TTTSimulation: FC = () => {
 								{isRunning ? "PAUSE" : "RUN"}
 							</SchematicButton>
 							<SchematicButton onClick={() => reset()} variant="secondary">
-								RESET
+								Reset
 							</SchematicButton>
 						</div>
 
@@ -195,9 +195,9 @@ const TTTSimulation: FC = () => {
 						<div className="flex items-center gap-2 text-rose-300 font-bold font-mono text-sm uppercase border-b border-rose-500/20 pb-2">
 							<Cpu size={16} /> Transformer
 						</div>
-						{renderInternalGraph(history["transformerLatency"], "#e13540", "Latency (Time/Token)")}
-						{renderInternalGraph(history["transformerLoss"], "#f78289", "Loss (Perplexity)")}
-						{renderInternalGraph(history["transformerMemory"], "#f8adb1", "Memory (KV Cache)")}
+						{renderInternalGraph(history["transformerLatency"], "#ff5c4d", "Latency (Time/Token)")}
+						{renderInternalGraph(history["transformerLoss"], "#ff8d82", "Loss (Perplexity)")}
+						{renderInternalGraph(history["transformerMemory"], "#ffbeb8", "Memory (KV Cache)")}
 					</div>
 
 					{/* RNN Column */}
@@ -205,9 +205,9 @@ const TTTSimulation: FC = () => {
 						<div className="flex items-center gap-2 text-amber-300 font-bold font-mono text-sm uppercase border-b border-amber-500/20 pb-2">
 							<Activity size={16} /> RNN / Mamba
 						</div>
-						{renderInternalGraph(history["rnnLatency"], "#dc8c0c", "Latency (Time/Token)")}
-						{renderInternalGraph(history["rnnLoss"], "#f5a623", "Loss (Perplexity)")}
-						{renderInternalGraph(history["rnnMemory"], "#f8c05a", "Memory (Hidden State)")}
+						{renderInternalGraph(history["rnnLatency"], "#e0ac00", "Latency (Time/Token)")}
+						{renderInternalGraph(history["rnnLoss"], "#ffc400", "Loss (Perplexity)")}
+						{renderInternalGraph(history["rnnMemory"], "#ffd64d", "Memory (Hidden State)")}
 					</div>
 
 					{/* TTT Column */}
@@ -215,9 +215,9 @@ const TTTSimulation: FC = () => {
 						<div className="flex items-center gap-2 text-emerald-300 font-bold font-mono text-sm uppercase border-b border-emerald-500/20 pb-2">
 							<Zap size={16} /> TTT-E2E
 						</div>
-						{renderInternalGraph(history["tttLatency"], "#1fbc7d", "Latency (Time/Token)")}
-						{renderInternalGraph(history["tttLoss"], "#35d492", "Loss (Perplexity)")}
-						{renderInternalGraph(history["tttMemory"], "#66e3b5", "Memory (Weights)")}
+						{renderInternalGraph(history["tttLatency"], "#43af58", "Latency (Time/Token)")}
+						{renderInternalGraph(history["tttLoss"], "#4cc764", "Loss (Perplexity)")}
+						{renderInternalGraph(history["tttMemory"], "#82d893", "Memory (Weights)")}
 					</div>
 				</div>
 			</SchematicCard>

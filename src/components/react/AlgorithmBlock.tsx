@@ -603,13 +603,6 @@ export default function AlgorithmBlock({
 	// Look up the executor function from the registry
 	const execute = executor ? executors[executor] : undefined;
 
-	console.log("[AlgorithmBlock] Props received:", {
-		title,
-		executor,
-		hasExecute: !!execute,
-		initialState,
-	});
-
 	const [currentStep, setCurrentStep] = useState(0);
 	const [executionHistory, setExecutionHistory] = useState<ExecutionStep[]>([]);
 	const [isPlaying, setIsPlaying] = useState(false);
@@ -686,15 +679,15 @@ export default function AlgorithmBlock({
 	const currentState = executionHistory[executionHistory.length - 1];
 
 	return (
-		<div className="my-8 rounded-none border border-zinc-800 bg-zinc-900/50 shadow-sm">
+		<div className="my-8 overflow-hidden rounded-lg border border-bg2 bg-bg0h">
 			{/* Header */}
-			<div className="border-b border-zinc-800 bg-zinc-950/50 p-6">
-				<h3 className="text-sm font-mono font-bold uppercase tracking-widest text-white">
+			<div className="border-b border-zinc-800 bg-transparent p-6">
+				<h3 className="!font-heading !text-[28px] !leading-none text-ink">
 					{title}
 				</h3>
 
 				{inputs && (
-					<div className="mt-3 font-mono text-sm text-zinc-400">
+					<div className="mt-3 text-[16px] text-zinc-400">
 						<span className="font-bold text-zinc-200">Input:</span>{" "}
 						{inputs.map((input, idx) => (
 							<span key={idx}>
@@ -708,7 +701,7 @@ export default function AlgorithmBlock({
 
 			{/* Algorithm Steps */}
 			<div className="p-6">
-				<ol className="space-y-2 font-mono text-sm leading-relaxed text-zinc-300 list-decimal list-inside mb-6">
+				<ol className="space-y-2 text-[16px] leading-relaxed text-zinc-300 list-decimal list-inside mb-6">
 					{steps.map((step, idx) => {
 						const stepNumber = idx + 1;
 						const isActive = currentStep === stepNumber;
@@ -719,7 +712,7 @@ export default function AlgorithmBlock({
 								key={idx}
 								className={`transition-all duration-300 ${
 									isActive
-										? "text-ink font-bold bg-mint-400/10 -mx-2 px-2 py-1 border-l-2 border-mint-400"
+										? "text-ink font-semibold bg-bg1 -mx-2 px-2 py-1 rounded"
 										: isPast
 											? "text-zinc-500"
 											: "text-zinc-300"
@@ -733,11 +726,11 @@ export default function AlgorithmBlock({
 				{/* Execution Controls */}
 				{execute && initialState && (
 					<div className="space-y-4">
-						<div className="flex items-center gap-2 border-t border-zinc-800 pt-4">
+						<div className="flex flex-wrap items-center gap-2 border-t border-bg2 pt-4">
 							<button
 								onClick={togglePlay}
 								disabled={isComplete}
-								className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-mint-400 hover:brightness-110 disabled:bg-bg1 disabled:text-ink4 text-onhue font-mono text-xs font-semibold tracking-wide transition-colors cursor-pointer"
+								className="flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--c)] disabled:bg-bg1 disabled:text-ink4 text-onhue text-[15px] font-semibold transition-colors cursor-pointer"
 							>
 								{isPlaying ? (
 									<>
@@ -755,7 +748,7 @@ export default function AlgorithmBlock({
 							<button
 								onClick={stepForward}
 								disabled={isPlaying || isComplete}
-								className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-600 text-zinc-300 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer"
+								className="flex items-center gap-2 px-4 py-2 rounded-full border border-bg3 hover:border-[color:var(--c)] disabled:opacity-40 text-ink1 text-[15px] font-semibold transition-colors cursor-pointer"
 							>
 								<SkipForward className="w-4 h-4" />
 								Step
@@ -763,30 +756,30 @@ export default function AlgorithmBlock({
 
 							<button
 								onClick={resetExecution}
-								className="flex items-center gap-2 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer"
+								className="flex items-center gap-2 px-4 py-2 rounded-full border border-bg3 hover:border-[color:var(--c)] text-ink1 text-[15px] font-semibold transition-colors cursor-pointer"
 							>
 								<RotateCcw className="w-4 h-4" />
 								Reset
 							</button>
 
-							<div className="ml-auto font-mono text-xs text-zinc-500">
+							<div className="ml-auto text-[14px] text-ink4">
 								Step {currentStep} / {totalSteps}
 							</div>
 						</div>
 
 						{/* State Visualization */}
 						{currentState && (
-							<div className="border border-zinc-800 bg-zinc-950/50 p-4">
-								<div className="mb-3 text-xs font-mono font-bold uppercase tracking-widest text-zinc-400">
-									Current State
+							<div className="rounded-lg border border-bg2 p-4">
+								<div className="mb-3 text-[15px] font-semibold text-ink">
+									State right now
 								</div>
 								<div className="space-y-2">
 									{Object.entries(currentState.state).map(([key, value]) => (
 										<div
 											key={key}
-											className="flex items-start gap-3 font-mono text-sm"
+											className="flex items-start gap-3 text-[16px]"
 										>
-											<span className="text-indigo-400 min-w-[80px]">
+											<span className="text-[color:var(--c)] min-w-[80px]">
 												{key}:
 											</span>
 											<span className="text-zinc-200 font-medium break-all">
@@ -796,7 +789,7 @@ export default function AlgorithmBlock({
 									))}
 								</div>
 								{currentState.description && (
-									<div className="mt-3 pt-3 border-t border-zinc-800 text-sm text-zinc-400 italic">
+									<div className="mt-3 pt-3 border-t border-zinc-800 text-sm text-zinc-400 ">
 										{currentState.description}
 									</div>
 								)}
@@ -808,8 +801,8 @@ export default function AlgorithmBlock({
 
 			{/* Outputs */}
 			{outputs && (
-				<div className="border-t border-zinc-800 bg-zinc-950/50 p-6">
-					<div className="font-mono text-sm text-zinc-400">
+				<div className="border-t border-zinc-800 bg-transparent p-6">
+					<div className="text-[16px] text-zinc-400">
 						<span className="font-bold text-zinc-200">Output:</span>{" "}
 						{outputs.map((output, idx) => (
 							<span key={idx}>

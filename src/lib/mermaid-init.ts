@@ -1,30 +1,27 @@
 import mermaid from 'mermaid';
 
-/**
- * Diagrams follow the site palette: near-black ground, mint primary,
- * amber / azure / iris for the rest. See src/styles/global.css.
- */
+/** Diagrams follow the site palette. See src/styles/global.css. */
 const palette = {
-    bg0: '#0d0f13',
-    bg0h: '#080a0d',
-    bg1: '#161a20',
-    bg2: '#22272f',
-    bg3: '#323944',
-    fg: '#e6eaf0',
-    fg2: '#98a2ae',
-    green: '#35d492',
-    blue: '#4c9ef5',
-    purple: '#8b6cf2',
-    amber: '#f5a623',
+    bg0: '#000000',
+    bg0h: '#0d0c0a',
+    bg1: '#191815',
+    bg2: '#292824',
+    bg3: '#3d3b36',
+    fg: '#edebe6',
+    fg2: '#a8a49b',
+    green: '#4cc764',
+    blue: '#4f93ff',
+    purple: '#b79bff',
+    amber: '#ffc400',
 };
 
 mermaid.initialize({
     startOnLoad: false,
     theme: 'base',
-    fontFamily: "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+    fontFamily: "'Special Gothic', system-ui, sans-serif",
     themeVariables: {
         darkMode: true,
-        fontSize: '14px',
+        fontSize: '16px',
         background: palette.bg0h,
 
         primaryColor: palette.bg1,
@@ -70,8 +67,9 @@ mermaid.initialize({
     },
 });
 
-// Function to render all mermaid diagrams on the page
-function renderMermaidDiagrams() {
+/** Labels are measured when a diagram is laid out, so the face has to be there first. */
+export async function renderDiagrams() {
+    await document.fonts.load("16px 'Special Gothic'");
     const diagrams = document.querySelectorAll('.mermaid-diagram:not(.mermaid-rendered)');
 
     diagrams.forEach((element, index) => {
@@ -84,6 +82,9 @@ function renderMermaidDiagrams() {
             .render(id, diagram)
             .then(({ svg }) => {
                 element.innerHTML = svg;
+                // shrunk to fit, a wide diagram is a smudge; past a point it scrolls instead
+                const drawn = element.querySelector('svg');
+                if (drawn) drawn.style.minWidth = `${Math.round(drawn.viewBox.baseVal.width * 0.6)}px`;
                 element.classList.add('mermaid-rendered');
             })
             .catch((error) => {
@@ -93,13 +94,3 @@ function renderMermaidDiagrams() {
             });
     });
 }
-
-// Render on initial load
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderMermaidDiagrams);
-} else {
-    renderMermaidDiagrams();
-}
-
-// Re-render on view transitions (for Astro)
-document.addEventListener('astro:page-load', renderMermaidDiagrams);

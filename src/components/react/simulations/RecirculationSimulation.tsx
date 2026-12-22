@@ -278,10 +278,10 @@ const LagChart: React.FC<{ plain: Trace; recirc: Trace; p: Params }> = ({ plain,
 					</>
 				)}
 
-				<text x="2" y={H + 13} fontSize="8.5" fill="var(--fg4)" fontFamily="monospace">
+				<text x="2" y={H + 13} fontSize="10" fill="var(--fg4)">
 					layer 1
 				</text>
-				<text x={W} y={H + 13} fontSize="8.5" fill="var(--fg4)" fontFamily="monospace" textAnchor="end">
+				<text x={W} y={H + 13} fontSize="10" fill="var(--fg4)" textAnchor="end">
 					layer {p.depth}
 				</text>
 			</svg>
@@ -456,7 +456,7 @@ const RecirculationSimulation: React.FC = () => {
 					</div>
 				</SchematicCard>
 
-				<SchematicCard title="CONTEXTUALIZATION LAG" status="toy model">
+				<SchematicCard title="Contextualization lag" status="toy model">
 					<LagChart plain={plain} recirc={recirc} p={p} />
 
 					<div className="grid grid-cols-2 gap-x-4 gap-y-3 mt-4 pt-3 border-t border-bg2">
@@ -495,7 +495,7 @@ const RecirculationSimulation: React.FC = () => {
 				</SchematicCard>
 			</div>
 
-			<SchematicCard title="WHAT TO TRY">
+			<SchematicCard title="What to try">
 				<ul className="text-[12.5px] text-ink2 leading-relaxed flex flex-col gap-2">
 					<li>
 						<TechBadge label="α = 0" /> — turn the leak off and the two stacks are identical. The dashed line

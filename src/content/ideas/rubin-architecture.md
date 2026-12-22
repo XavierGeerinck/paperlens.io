@@ -1,6 +1,8 @@
 ---
 title: "Gigascale Intelligence: Deciphering the NVIDIA Rubin Architecture"
 subtitle: "Beyond Blackwell: Engineering Million-Token Contexts with HBM4, Vera CPUs, and CPX Accelerators."
+claim: "Inside the NVIDIA racks built for million-token prompts."
+topic: chips
 date: 2026-01-04
 status: RESEARCH
 category: paper

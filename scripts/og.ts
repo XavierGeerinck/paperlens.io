@@ -2,10 +2,9 @@
 /**
  * Social cards, drawn at build time.
  *
- * Every entry gets a 1200x630 PNG that looks like the site does: the title bar,
- * a prompt line, the title, and the status bar carrying the real metadata.
- * The old frontmatter pointed og:image at a random picsum photo, so every share
- * of a paper about world models showed an unrelated grayscale stock image.
+ * Every entry gets a 1200x630 PNG in its own paper colour, with its claim set as
+ * large as it will go: a card is seen at thumb size in a feed, so it says one
+ * thing. The site's own card is the robot from the home page.
  *
  *   bun scripts/og.ts           # only what is missing or stale
  *   bun scripts/og.ts --force   # redraw everything
@@ -13,36 +12,17 @@
 
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { chromium, type Browser } from "playwright";
+import { TOPICS, claimOf, minutes, nameOf, plain, topicOf } from "../src/lib/topics";
 import { readEntries, type Entry } from "./lib/entries";
 
 const OUT_DIR = "public/og";
-const FONT = "public/fonts/geist-mono-latin.woff2";
+const FONTS = {
+	"SG Condensed": "public/fonts/special-gothic-condensed.woff2",
+	"Special Gothic": "public/fonts/special-gothic.woff2",
+};
 const force = Bun.argv.includes("--force");
-
-const palette = {
-	bg0: "#0d0f13",
-	bg0h: "#080a0d",
-	bg1: "#161a20",
-	bg2: "#22272f",
-	bg3: "#323944",
-	fg: "#e6eaf0",
-	fg2: "#98a2ae",
-	fg4: "#6b7583",
-	green: "#35d492",
-	orange: "#f5a623",
-	blue: "#4c9ef5",
-	aqua: "#5cc8ff",
-	purple: "#8b6cf2",
-};
-
-/** same mapping the thumbnails use — see src/lib/thumb.ts */
-const CATEGORY_COLOR: Record<string, string> = {
-	paper: palette.blue,
-	"deep-dive": palette.orange,
-	idea: palette.purple,
-	concept: palette.aqua,
-	tutorial: palette.aqua,
-};
+/** a change to the design makes every card stale, not just the edited entries */
+const DESIGN = Math.max(...["scripts/og.ts", "src/lib/topics.ts"].map((f) => statSync(f).mtimeMs));
 
 const escape = (s: string) =>
 	s
@@ -51,156 +31,70 @@ const escape = (s: string) =>
 		.replace(/>/g, "&gt;")
 		.replace(/"/g, "&quot;");
 
-/** the longest entry title is ~75 characters; every step keeps it inside three lines */
-function titleSize(title: string): number {
-	if (title.length > 80) return 40;
-	if (title.length > 55) return 48;
-	if (title.length > 35) return 56;
-	return 64;
-}
-
-function shell(accent: string, body: string): string {
-	const font = readFileSync(FONT).toString("base64");
+function shell(color: string, body: string): string {
+	const faces = Object.entries(FONTS)
+		.map(
+			([name, file]) =>
+				`@font-face { font-family: '${name}'; font-weight: 400 700; src: url(data:font/woff2;base64,${readFileSync(file).toString("base64")}) format('woff2'); }`,
+		)
+		.join("\n");
 	return `<!doctype html>
 <html><head><meta charset="utf-8"><style>
-@font-face {
-  font-family: 'Geist Mono';
-  font-weight: 100 900;
-  src: url(data:font/woff2;base64,${font}) format('woff2');
-}
+${faces}
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
-  width: 1200px; height: 630px; overflow: hidden;
-  background: ${palette.bg0};
-  color: ${palette.fg};
-  font-family: 'Geist Mono', monospace;
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-  display: flex; flex-direction: column;
+  width: 1200px; height: 630px; overflow: hidden; position: relative;
+  background: ${color}; color: #000; padding: 44px 56px 46px;
+  font: 600 30px/1.3 'Special Gothic', sans-serif; -webkit-font-smoothing: antialiased;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
 }
-/* the faint grid the panes sit on */
-body::before {
-  content: ''; position: absolute; inset: 0;
-  background-image:
-    linear-gradient(${palette.bg1} 1px, transparent 1px),
-    linear-gradient(90deg, ${palette.bg1} 1px, transparent 1px);
-  background-size: 60px 60px;
-  opacity: 0.35;
-}
-.bar {
-  position: relative; flex: none; display: flex; align-items: center; gap: 28px;
-  height: 62px; padding: 0 40px;
-  background: ${palette.bg0h}; border-bottom: 1px solid ${palette.bg2};
-  font-size: 22px; color: ${palette.fg4};
-}
-.brand { color: ${accent}; font-weight: 600; }
-.n { color: ${palette.bg3}; }
-.bar .right { margin-left: auto; color: ${accent}; }
-.body { position: relative; flex: 1; padding: 46px 40px 0; display: flex; flex-direction: column; }
-.status {
-  position: relative; flex: none; display: flex; align-items: center;
-  height: 54px; background: ${palette.bg0h}; border-top: 1px solid ${palette.bg2};
-  font-size: 20px; color: ${palette.fg2};
-}
-.seg { padding: 0 22px; border-right: 1px solid ${palette.bg2}; height: 100%; display: flex; align-items: center; gap: 10px; }
-.seg.mode { background: ${accent}; color: ${palette.bg0h}; font-weight: 700; letter-spacing: 0.08em; }
-.seg.grow { flex: 1; border-right: none; }
-.seg.end { border-right: none; border-left: 1px solid ${palette.bg2}; }
-.prompt { font-size: 22px; color: ${palette.fg4}; margin-bottom: 30px; }
-.prompt .u { color: ${palette.green}; }
-.prompt .h { color: ${palette.blue}; }
-.prompt .cmd { color: ${palette.fg2}; }
-h1 {
-  font-size: ${"var(--title-size)"}; font-weight: 600; line-height: 1.22;
-  letter-spacing: -0.02em; max-width: 1050px;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.sub {
-  margin-top: 26px; font-size: 22px; line-height: 1.55; color: ${palette.fg2}; max-width: 1000px;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.tags { margin-top: auto; margin-bottom: 34px; display: flex; gap: 18px; font-size: 20px; color: ${palette.fg4}; }
-.tags span::before { content: '#'; color: ${palette.bg3}; }
-.figlet { font-size: 24px; line-height: 1.3; color: ${palette.green}; white-space: pre; }
-.stats { margin-top: auto; margin-bottom: 34px; display: flex; gap: 26px; font-size: 20px; color: ${palette.green}; }
-.dot { color: ${accent}; }
-</style></head><body>${body}</body></html>`;
+h1 { font: 400 150px/0.9 'SG Condensed', sans-serif; letter-spacing: -0.012em; text-wrap: balance; flex: 1; min-height: 0; }
+.foot { display: flex; justify-content: space-between; align-items: baseline; gap: 40px; }
+.foot span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foot span:last-child { white-space: nowrap; }
+.mark { font: 400 44px/1 'SG Condensed', sans-serif; }
+svg { position: absolute; right: 40px; bottom: 0; width: 640px; }
+</style></head><body>${body}
+<script>
+// the largest size at which the claim still fits the space above the footer
+const h = document.querySelector('h1');
+window.fit = document.fonts.ready.then(() => {
+  const room = h.clientHeight;
+  h.style.flex = 'none';
+  let size = 150;
+  while ((h.scrollHeight > room || h.scrollWidth > h.clientWidth) && size > 48) h.style.fontSize = (size -= 2) + 'px';
+});
+</script></body></html>`;
 }
 
 function entryCard(entry: Entry): string {
-	const accent = CATEGORY_COLOR[entry.category] ?? palette.green;
-	const ext = entry.file.endsWith(".mdx") ? "mdx" : "md";
-	const tags = entry.tags
-		.slice(0, 4)
-		.map((t) => `<span>${escape(t.toLowerCase().replace(/\s+/g, "-"))}</span>`)
-		.join("");
-
 	return shell(
-		accent,
-		`<div class="bar">
-  <span class="brand">paperlens</span>
-  <span><span class="n">0:</span>home</span>
-  <span><span class="n">1:</span>papers</span>
-  <span class="right">${escape(entry.category)}</span>
-</div>
-<div class="body">
-  <p class="prompt"><span class="u">xavier</span>@<span class="h">paperlens</span> $ <span class="cmd">cat ~/papers/${escape(entry.slug)}.${ext}</span></p>
-  <h1 style="--title-size: ${titleSize(entry.title)}px">${escape(entry.title)}</h1>
-  <p class="sub">${escape(entry.subtitle)}</p>
-  <div class="tags">${tags}</div>
-</div>
-<div class="status">
-  <span class="seg mode">${escape(entry.status)}</span>
-  <span class="seg">${escape(entry.date)}</span>
-  <span class="seg">${escape(entry.readTime)} read</span>
-  ${entry.simulation ? `<span class="seg"><span class="dot">●</span> interactive simulation</span>` : ""}
-  <span class="seg grow"></span>
-  <span class="seg end">paperlens.io</span>
-</div>`,
+		TOPICS[topicOf(entry)].color,
+		`<h1>${escape(plain(claimOf(entry)))}</h1>
+<div class="foot"><span>${escape(nameOf(entry.title))}, ${minutes(entry.readTime)} minute read</span><span class="mark">PaperLens</span></div>`,
 	);
 }
 
-function defaultCard(entries: Entry[]): string {
-	const sims = entries.filter((e) => e.simulation).length;
-	const figlet = `                              _
-  _ __   __ _ _ __   ___ _ __| | ___ _ __  ___
- | '_ \\ / _\` | '_ \\ / _ \\ '__| |/ _ \\ '_ \\/ __|
- | |_) | (_| | |_) |  __/ |  | |  __/ | | \\__ \\
- | .__/ \\__,_| .__/ \\___|_|  |_|\\___|_| |_|___/
- |_|         |_|`;
-
+function defaultCard(): string {
 	return shell(
-		palette.green,
-		`<div class="bar">
-  <span class="brand">paperlens</span>
-  <span><span class="n">0:</span>home</span>
-  <span><span class="n">1:</span>papers</span>
-  <span><span class="n">2:</span>whoami</span>
-  <span class="right">${entries.length} entries</span>
-</div>
-<div class="body">
-  <p class="prompt"><span class="u">xavier</span>@<span class="h">paperlens</span> $ <span class="cmd">ls ~/papers</span></p>
-  <pre class="figlet">${escape(figlet)}</pre>
-  <p class="sub" style="margin-top: 44px; color: ${palette.fg}">papers and research for AI engineers, visualized.</p>
-  <p class="sub" style="margin-top: 10px">every entry ships with a simulation, the math, and the code — drag a slider instead of trusting a figure.</p>
-  <div class="stats">
-    <span>${entries.length} entries indexed</span>
-    <span>${sims} simulations loaded</span>
-  </div>
-</div>
-<div class="status">
-  <span class="seg mode">NORMAL</span>
-  <span class="seg">~/papers</span>
-  <span class="seg grow"></span>
-  <span class="seg end">paperlens.io</span>
-</div>`,
+		TOPICS.robots.color,
+		`<svg viewBox="0 0 640 520" aria-hidden="true">
+  <path d="M60 520L98 446H212L250 520ZM112 446L118 170L212 170L214 446ZM166 128L430 196L424 256L160 216Z"/>
+  <circle cx="155" cy="446" r="78"/><circle cx="165" cy="172" r="54"/><circle cx="428" cy="226" r="33"/>
+  <circle cx="155" cy="446" r="56" fill="${TOPICS.robots.color}"/><circle cx="165" cy="172" r="19" fill="${TOPICS.robots.color}"/><circle cx="428" cy="226" r="11" fill="${TOPICS.robots.color}"/>
+  <path d="M155 446V390A56 56 0 0 1 209 461Z"/>
+  <path d="M428 211H478V138H566L578 162H552L544 162H502V290H544H552H578L566 314H478V241H428Z"/>
+  <rect x="544" y="436" width="84" height="84" rx="5" fill="#fff"/>
+</svg>
+<h1 style="max-width:590px">New AI papers, turned into things you can try.</h1>
+<div class="foot"><span class="mark">PaperLens</span></div>`,
 	);
 }
 
 async function draw(browser: Browser, html: string, out: string) {
 	const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 	await page.setContent(html, { waitUntil: "load" });
-	await page.evaluate(() => document.fonts.ready);
+	await page.evaluate(() => (window as unknown as { fit: Promise<void> }).fit);
 	await page.screenshot({ path: out, type: "png" });
 	await page.close();
 }
@@ -208,20 +102,19 @@ async function draw(browser: Browser, html: string, out: string) {
 /** a card is stale when its entry has been edited since it was drawn */
 function stale(out: string, source: string): boolean {
 	if (force || !existsSync(out)) return true;
-	return statSync(source).mtimeMs > statSync(out).mtimeMs;
+	return Math.max(statSync(source).mtimeMs, DESIGN) > statSync(out).mtimeMs;
 }
 
 async function main() {
-	if (!existsSync(FONT)) throw new Error(`missing ${FONT} — the card needs the site typeface`);
+	for (const file of Object.values(FONTS)) {
+		if (!existsSync(file)) throw new Error(`missing ${file} — the card needs the site typeface`);
+	}
 	mkdirSync(OUT_DIR, { recursive: true });
 
 	const entries = readEntries();
 	const todo = entries.filter((e) => stale(`${OUT_DIR}/${e.slug}.png`, e.file));
 	const defaultOut = "public/og-default.png";
-	const needsDefault =
-		force ||
-		!existsSync(defaultOut) ||
-		entries.some((e) => statSync(e.file).mtimeMs > statSync(defaultOut).mtimeMs);
+	const needsDefault = stale(defaultOut, "scripts/og.ts");
 
 	if (!todo.length && !needsDefault) {
 		console.error(`# og: ${entries.length} cards up to date`);
@@ -231,13 +124,19 @@ async function main() {
 	const browser = await chromium.launch();
 	try {
 		if (needsDefault) {
-			await draw(browser, defaultCard(entries), defaultOut);
+			await draw(browser, defaultCard(), defaultOut);
 			console.error("  og-default.png");
 		}
-		for (const entry of todo) {
-			await draw(browser, entryCard(entry), `${OUT_DIR}/${entry.slug}.png`);
-			console.error(`  og/${entry.slug}.png`);
-		}
+		// four at a time: a redesign redraws every card, and one by one that is most of the build
+		const queue = [...todo];
+		await Promise.all(
+			Array.from({ length: 4 }, async () => {
+				for (let entry = queue.shift(); entry; entry = queue.shift()) {
+					await draw(browser, entryCard(entry), `${OUT_DIR}/${entry.slug}.png`);
+					console.error(`  og/${entry.slug}.png`);
+				}
+			}),
+		);
 	} finally {
 		await browser.close();
 	}

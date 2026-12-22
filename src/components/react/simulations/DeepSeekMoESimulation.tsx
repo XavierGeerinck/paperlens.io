@@ -72,7 +72,7 @@ const DeepSeekMoESimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="MOE_ARCHITECTURE_COMPARISON">
+			<SchematicCard title="MoE architecture comparison">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-12 py-8">
 					{/* LEFT: STANDARD MoE */}
 					<div className="flex flex-col items-center gap-6 border-r border-slate-800 pr-6 opacity-70">
@@ -167,10 +167,10 @@ const DeepSeekMoESimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-4 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "PAUSE_ROUTING" : "START_COMPARISON"}
+						{isRunning ? "Pause routing" : "Start comparison"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

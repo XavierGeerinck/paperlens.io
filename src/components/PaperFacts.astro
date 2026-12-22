@@ -1,0 +1,30 @@
+---
+/**
+ * What a reader needs to place the entry: the full title it is searched for by,
+ * when it was written, how long it takes, and the way to the source.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { longDate, minutes } from '../lib/topics';
+
+interface Props {
+  entry: CollectionEntry<'ideas'>;
+  pdfUrls: string[];
+  /** set when the simulation is further down the page instead of right here */
+  simulationBelow?: boolean;
+}
+
+const { entry, pdfUrls, simulationBelow = false } = Astro.props;
+const { title, date, readTime, githubUrl, webUrl } = entry.data;
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+---
+
+<div class="facts">
+  <b>{title}</b>
+  <span><time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time>, {minutes(readTime)} minute read</span>
+  <p class="links">
+    {simulationBelow && <a href="#simulation">Full simulation</a>}
+    {pdfUrls.map((url, i) => <a href={url} {...ext}>{pdfUrls.length > 1 ? `Paper ${i + 1}` : 'Original paper'}</a>)}
+    {githubUrl && <a href={githubUrl} {...ext}>Code</a>}
+    {webUrl && <a href={webUrl} {...ext}>Project site</a>}
+  </p>
+</div>

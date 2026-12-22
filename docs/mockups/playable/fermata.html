@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The robot knows what to do. It doesn’t know when. PaperLens</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body style="--c:var(--robots)">
+
+<section class="plate lead paper" data-arm aria-labelledby="title">
+  <header class="top">
+    <a class="mark" href="index.html">PaperLens</a>
+    <span class="what">New AI papers, turned into things you can try.</span>
+    <nav aria-label="Site"><a href="index.html#papers">All papers</a><a href="index.html#about">About</a></nav>
+  </header>
+  <svg class="scene" aria-hidden="true"></svg>
+  <div class="say">
+    <h1 class="big" id="title"><span>The robot knows what to do.</span> <span>It doesn’t know when.</span></h1>
+    <div class="then">
+      <p class="lede" data-p aria-live="polite">Drag the white block into the gripper whenever you’re ready.</p>
+      <div class="acts" data-acts></div>
+      <p class="source">Fermata, by Hyeongmin Lee and co-authors. 14 December 2026, 8 minute read.</p>
+    </div>
+  </div>
+</section>
+
+<main class="story">
+  <nav class="toc" aria-label="On this page">
+    <a href="#short">The short version</a><a href="#clock">It learned a clock</a><a href="#leak">Where the clock comes from</a><a href="#fix">Three ways to fix it</a><a href="#limits">What this doesn’t show</a>
+  </nav>
+
+  <p class="short" id="short">A robot arm waiting for a handover has one job: do nothing until its partner is ready. Current policies fail at exactly that. They can do the task. They just leave before you get there.</p>
+
+  <h2 id="clock">It learned a clock, not a partner</h2>
+  <p>Robots like this learn by copying demonstrations. In a demonstration, the partner arrives and the arm departs, usually after about the same wait. Two rules explain that equally well. The good one is <strong>leave when your partner is ready</strong>. The cheap one is <strong>leave after the usual wait</strong>.</p>
+  <p>Both rules fit the training data. Only one survives a partner who is late.</p>
+
+  <section class="plate wide wait" aria-labelledby="wait-title">
+    <div>
+      <h3 id="wait-title">Make the partner late.</h3>
+      <p id="verdict" aria-live="polite"></p>
+      <p class="source">The three-second habit is our example, not the paper’s.</p>
+    </div>
+    <div class="lanes">
+      <div><label for="late"><span>Your partner is ready after</span><output id="late-out"></output></label><input type="range" id="late" min="1" max="12" step=".5" value="3"></div>
+      <div class="lane" id="lane-clock"><span>The robot that learned a clock</span><div><i></i><em></em></div></div>
+      <div class="lane" id="lane-watch"><span>The robot that watches its partner</span><div><i></i><em></em></div></div>
+    </div>
+  </section>
+
+  <p>The researchers built a test for this, called CollaParte. The partner arm does the same job along the same path every time, and only its timing changes. If the policy had learned the good rule, a pause would cost it very little. Instead it cost most of its successes.</p>
+
+  <figure class="bars">
+    <figcaption>Success rate of the same policy, pi-0.5</figcaption>
+    <ul>
+      <li>Partner on time<div><i style="--v:46"></i>46%</div></li>
+      <li>Partner pauses<div><i style="--v:10"></i>10%</div></li>
+      <li>Partner pauses, robot held still until it’s ready<div><i style="--v:46"></i>46%</div></li>
+      <li>Partner pauses, trained with Fermata<div><i style="--v:27"></i><i class="r" style="--v:7"></i>27 to 34%</div></li>
+    </ul>
+    <small>The striped part is the range across the three fixes. Numbers from the paper’s abstract.</small>
+  </figure>
+
+  <p>The third bar settles it. Hold the arm still until the partner is ready and all of its ability comes back. No new skill was needed, only permission to wait.</p>
+
+  <h2 id="leak">Where the clock comes from</h2>
+  <p>These policies don’t predict one movement at a time. They predict a short run of future movements, called an <strong>action chunk</strong>. That usually helps. Here it leaks the answer.</p>
+  <p>While the robot waits, the chunk it’s trained to predict already contains the departure that comes next. So at every waiting moment, it’s taught by a future in which it has already left on schedule. It never has to look at its partner to work out when to go.</p>
+
+  <h2 id="fix">Three ways to fix it</h2>
+  <p>In music, a fermata tells you to hold a note until the conductor moves on. The paper’s Fermata is three remedies for the same leak, and each one more than doubles success when the partner pauses.</p>
+  <ul class="steps">
+    <li><b>Replace the departure</b>During a wait, the training target becomes staying put.</li>
+    <li><b>Ignore the departure</b>It stays in the chunk, but the robot gets no credit for predicting it.</li>
+    <li><b>Add a wait detector</b>Leave the policy alone, and hold the arm until the partner is ready.</li>
+  </ul>
+<pre><s># the leak: while waiting, the target already contains leaving</s>
+if waiting and remedy == "replace":
+    target  = [chunk[0]] * len(chunk)   <s># stay in this pose</s>
+if waiting and remedy == "mask":
+    weights = [1.0 if is_wait_pose(a) else 0.0 for a in chunk]</pre>
+  <p style="margin-top:1.4em">On a physical two-armed robot, the first remedy raised success under an eight-second pause from 22% to 50%.</p>
+
+  <h2 id="limits">What this doesn’t show</h2>
+  <p>The fixes reach 27 to 34%, not the full 46%. Something else also gets worse when timing shifts, and the paper doesn’t claim to have found it. The partner here is also a second robot arm with shifted timing. People are less predictable, and there are no numbers for them yet.</p>
+  <p>If your own system waits for another one, check what its training data says during the wait. It may be teaching a clock, and clocks don’t wait for anyone.</p>
+  <div class="links"><a class="read" href="https://arxiv.org/abs/2612.17541">Read the paper on arXiv</a></div>
+</main>
+
+<a class="plate next" style="--c:var(--reasoning)" href="index.html#papers"><span>Next, another failure that was really about timing</span><strong class="big" style="display:block">A voice that talks while it thinks, but won’t say a number until it can back it up.</strong></a>
+
+<script src="arm.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s), HABIT = 3, MAX = 12;
+  const lane = (id, t, text) => { const i = $(`${id} i`), e = $(`${id} em`), w = t / MAX * 100; i.style.width = e.style.left = w + '%'; e.textContent = text; e.classList.toggle('in', w > 40); };
+  const s = n => `${n} ${n === 1 ? 'second' : 'seconds'}`;
+  const paint = () => {
+    const t = +$('#late').value, gap = t - HABIT;
+    $('#late').style.setProperty('--p', `${(t - 1) / (MAX - 1) * 100}%`); $('#late-out').textContent = s(t);
+    lane('#lane-clock', HABIT, `leaves at ${s(HABIT)}`); lane('#lane-watch', t, `leaves at ${s(t)}`);
+    $('#verdict').textContent = gap > 0 ? `The first robot has been gone for ${s(gap)} by the time your partner arrives.` : gap < 0 ? 'Your partner is early, so the first robot makes everyone stand around.' : 'On time, the two robots look identical. The difference only shows when someone is late.';
+  };
+  $('#late').addEventListener('input', paint); paint();
+  const links = [...document.querySelectorAll('.toc a')], heads = links.map(a => $(a.hash));
+  const mark = () => { let k = 0; heads.forEach((h, i) => { if (h.getBoundingClientRect().top < innerHeight * .4) k = i; }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+  addEventListener('scroll', mark, { passive: true }); mark();
+})();
+</script>
+</body>
+</html>

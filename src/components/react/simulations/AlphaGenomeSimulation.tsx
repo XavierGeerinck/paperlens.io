@@ -9,20 +9,20 @@ const BASE_COLORS = {
   A: "#34a853", // Green
   G: "#ea4335", // Red
   C: "#4285f4", // Blue
-  T: "#f5a623"  // Yellow
+  T: "#ffc400"  // Yellow
 };
 
 const PALETTE = {
-  bg: "#020617",       // Slate 950
-  panelBg: "#0d0f13",  // Slate 900
-  border: "#161a20",   // Slate 800
-  grid: "#22272f",     // Slate 700
-  textMain: "#f8fafc", // Slate 50
-  textMuted: "#98a2ae",// Slate 400
-  accent: "#4c9ef5",   // Blue 500
-  success: "#35d492",  // Emerald 500
-  danger: "#f5555d",   // Red 500
-  warning: "#f5a623",  // Amber 500
+  bg: "#000000",       // Slate 950
+  panelBg: "#000000",  // Slate 900
+  border: "#191815",   // Slate 800
+  grid: "#292824",     // Slate 700
+  textMain: "#f7f6f2", // Slate 50
+  textMuted: "#a8a49b",// Slate 400
+  accent: "#4f93ff",   // Blue 500
+  success: "#4cc764",  // Emerald 500
+  danger: "#ff5c4d",   // Red 500
+  warning: "#ffc400",  // Amber 500
 };
 
 // --- DATA GENERATORS ---
@@ -140,7 +140,7 @@ const AlphaGenomeSimulation: React.FC = () => {
              
              // Label
              ctx.fillStyle = "#fff";
-             ctx.font = "bold 10px sans-serif";
+             ctx.font = "bold 10px 'Special Gothic', sans-serif";
              ctx.fillText("MUTATION", px, py - 10);
         }
 
@@ -203,7 +203,7 @@ const AlphaGenomeSimulation: React.FC = () => {
 
         // Draw Connector (Hydrogen Bond)
         if (!isMutated) {
-            ctx.strokeStyle = `rgba(148, 163, 184, ${0.3 + (zDepth + 1) * 0.2})`; // Fade based on depth
+            ctx.strokeStyle = `rgba(168, 164, 155, ${0.3 + (zDepth + 1) * 0.2})`; // Fade based on depth
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(x1, y);
@@ -231,12 +231,12 @@ const AlphaGenomeSimulation: React.FC = () => {
                  ctx.translate(inputX + 10, y);
                  ctx.rotate(-Math.PI/2);
                  ctx.fillStyle = rType === "ENHANCER" ? PALETTE.warning : PALETTE.success;
-                 ctx.font = "bold 9px sans-serif";
+                 ctx.font = "bold 9px 'Special Gothic', sans-serif";
                  ctx.fillText(rType, 0, 0);
                  ctx.restore();
                  
                  // Highlight background behind helix
-                 ctx.fillStyle = rType === "ENHANCER" ? "rgba(245, 158, 11, 0.1)" : "rgba(16, 185, 129, 0.1)";
+                 ctx.fillStyle = rType === "ENHANCER" ? "rgba(255, 196, 0, 0.1)" : "rgba(76, 199, 100, 0.1)";
                  ctx.fillRect(centerX - 40, y - 5, 80, 10);
              }
 
@@ -270,7 +270,7 @@ const AlphaGenomeSimulation: React.FC = () => {
         
         if (isMutated) {
              // Red Overlay for the whole row
-             ctx.fillStyle = "rgba(239, 68, 68, 0.1)";
+             ctx.fillStyle = "rgba(255, 92, 77, 0.1)";
              ctx.fillRect(inputX, y - 10, COL_INPUT_W, 20);
         }
     }
@@ -320,8 +320,8 @@ const AlphaGenomeSimulation: React.FC = () => {
         ctx.fillRect(convX, scanY, convW, 10);
         ctx.globalAlpha = 1.0;
     }
-    ctx.fillStyle = PALETTE.textMuted; ctx.font = "9px sans-serif"; ctx.textAlign = "center"; 
-    ctx.save(); ctx.translate(convX + 15, nodeCenterY); ctx.rotate(-Math.PI/2); ctx.fillText("CONV TOWERS", 0, 0); ctx.restore();
+    ctx.fillStyle = PALETTE.textMuted; ctx.font = "9px 'Special Gothic', sans-serif"; ctx.textAlign = "center"; 
+    ctx.save(); ctx.translate(convX + 15, nodeCenterY); ctx.rotate(-Math.PI/2); ctx.fillText("Conv towers", 0, 0); ctx.restore();
 
     // 2. Transformer Core (Attention Matrix)
     const txW = 80;
@@ -348,10 +348,10 @@ const AlphaGenomeSimulation: React.FC = () => {
              // Twinkle effect simulating attention patterns
              const active = Math.sin(tick * 0.1 + r * 0.5 + c) > 0.8;
              if (active) {
-                 ctx.fillStyle = `rgba(59, 130, 246, ${Math.random()})`;
+                 ctx.fillStyle = `rgba(79, 147, 255, ${Math.random()})`;
                  ctx.fillRect(c*cellS, r*cellS, cellS-1, cellS-1);
              } else {
-                 ctx.fillStyle = "rgba(30, 41, 59, 0.5)";
+                 ctx.fillStyle = "rgba(41, 40, 36, 0.5)";
                  ctx.fillRect(c*cellS, r*cellS, cellS-1, cellS-1);
              }
         }
@@ -389,7 +389,7 @@ const AlphaGenomeSimulation: React.FC = () => {
     // --- 3. OUTPUT PANEL (Tracks) ---
     // Redesign: Genome Browser Style
     
-    drawPanel(outputX, panelY, COL_OUTPUT_W, panelH, "PREDICTED REGULATORY LANDSCAPE");
+    drawPanel(outputX, panelY, COL_OUTPUT_W, panelH, "Predicted regulatory landscape");
     
     // Calculate mutation impact
     // If mutation passed the model (approx 50 ticks after injection), output crashes
@@ -489,7 +489,7 @@ const AlphaGenomeSimulation: React.FC = () => {
 
         // Label
         ctx.fillStyle = PALETTE.textMuted;
-        ctx.font = "bold 9px sans-serif";
+        ctx.font = "bold 9px 'Special Gothic', sans-serif";
         ctx.textAlign = "right";
         ctx.fillText(name.toUpperCase(), outputX + 90, y + singleTrackH/2 + 3);
         
@@ -519,11 +519,11 @@ const AlphaGenomeSimulation: React.FC = () => {
         
         // Fill
         const trackColors = [
-            "#4c9ef5", // Blue (Expr)
-            "#35d492", // Green (Access)
-            "#f5a623", // Amber (Histone)
-            "#7452e6", // Purple (CTCF)
-            "#c257db"  // Pink (Splicing)
+            "#4f93ff", // Blue (Expr)
+            "#4cc764", // Green (Access)
+            "#ffc400", // Amber (Histone)
+            "#a188e0", // Purple (CTCF)
+            "#e0709d"  // Pink (Splicing)
         ];
         
         ctx.fillStyle = trackColors[idx % trackColors.length];
@@ -563,7 +563,7 @@ const AlphaGenomeSimulation: React.FC = () => {
              
              // Draw vertical line through tracks
              ctx.save();
-             ctx.strokeStyle = "rgba(239, 68, 68, 0.5)";
+             ctx.strokeStyle = "rgba(255, 92, 77, 0.5)";
              ctx.setLineDash([4, 4]);
              ctx.beginPath();
              ctx.moveTo(markerX, trackYStart);
@@ -572,7 +572,7 @@ const AlphaGenomeSimulation: React.FC = () => {
              
              // Draw Label "SNV"
              ctx.fillStyle = PALETTE.danger;
-             ctx.font = "bold 9px sans-serif";
+             ctx.font = "bold 9px 'Special Gothic', sans-serif";
              ctx.fillText("SNV", markerX - 10, trackYStart - 5);
              ctx.restore();
          }
@@ -654,11 +654,11 @@ const AlphaGenomeSimulation: React.FC = () => {
         ctx.fillRect(detailX, detailY, detailW, 28);
         ctx.fillStyle = "#fff";
         ctx.textAlign = "left";
-        ctx.font = "bold 12px sans-serif";
-        ctx.fillText("VARIANT ANALYSIS: GENE EXPRESSION", detailX + 10, detailY + 14);
+        ctx.font = "bold 12px 'Special Gothic', sans-serif";
+        ctx.fillText("Variant analysis: gene expression", detailX + 10, detailY + 14);
         // Explanation
         ctx.fillStyle = PALETTE.textMuted;
-        ctx.font = "10px sans-serif";
+        ctx.font = "10px 'Special Gothic', sans-serif";
         ctx.fillText("Compare Reference (REF) vs Mutated (ALT) prediction.", detailX + 10, detailY + detailH - 8);
 
         // Legend
@@ -719,7 +719,7 @@ const AlphaGenomeSimulation: React.FC = () => {
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-4">
-      <SchematicCard title="ALPHAGENOME WORKBENCH">
+      <SchematicCard title="AlphaGenome workbench">
         <canvas 
           ref={canvasRef} 
           width={1000} 
@@ -728,7 +728,7 @@ const AlphaGenomeSimulation: React.FC = () => {
         />
         
         {/* Controls Overlay */}
-        <div className="flex items-center justify-between p-4 bg-slate-900 border-t border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-slate-900 border-t border-slate-800">
              <div className="flex space-x-2">
                 <SchematicButton icon={isRunning ? Pause : Play} label={isRunning ? "PAUSE" : "RUN"} onClick={isRunning ? stop : start} active={isRunning} />
                 <SchematicButton icon={RotateCcw} label="RESET" onClick={() => { reset(); setInjectedMutation(null); }} />
@@ -738,12 +738,12 @@ const AlphaGenomeSimulation: React.FC = () => {
                  <div className="text-right">
                      <div className="text-xs text-slate-500 uppercase tracking-wider">Status</div>
                      <div className={injectedMutation?.active ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
-                         {injectedMutation?.active ? (showVariantDetail ? "IMPACT ANALYSIS" : "PROCESSING VARIANT...") : "SYSTEM NOMINAL"}
+                         {injectedMutation?.active ? (showVariantDetail ? "Impact analysis" : "Processing variant...") : "System nominal"}
                      </div>
                  </div>
                  <SchematicButton 
                     icon={Zap} 
-                    label="INJECT VARIANT" 
+                    label="Inject variant" 
                     variant="danger" 
                     onClick={handleInject} 
                     disabled={!!injectedMutation}
@@ -757,7 +757,7 @@ const AlphaGenomeSimulation: React.FC = () => {
             <div>
               <h4 className="text-white font-bold mb-2 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span> 
-                INPUT & MODEL
+                Input & model
               </h4>
               <p className="leading-relaxed">
                 The <span className="text-slate-300">Conformer Architecture</span> (left) processes raw DNA sequence (1 hot encoded). 
@@ -767,7 +767,7 @@ const AlphaGenomeSimulation: React.FC = () => {
             <div>
               <h4 className="text-white font-bold mb-2 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                PREDICTION TRACKS
+                Prediction tracks
               </h4>
               <p className="leading-relaxed">
                 The model outputs high-resolution genomic tracks (right). 
@@ -778,10 +778,10 @@ const AlphaGenomeSimulation: React.FC = () => {
             <div>
                <h4 className="text-white font-bold mb-2 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-                VARIANT EFFECT
+                Variant effect
               </h4>
               <p className="leading-relaxed">
-                Click <strong className="text-rose-400">INJECT VARIANT</strong> to simulate a Non-Coding mutation. 
+                Click <strong className="text-rose-400">Inject variant</strong> to simulate a Non-Coding mutation. 
                 Watch the "Red Packet" propagate and cause a <span className="text-slate-300">local collapse</span> in the predicted expression signals.
               </p>
             </div>

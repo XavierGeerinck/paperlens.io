@@ -1,6 +1,8 @@
 ---
 title: "EchoWM: Enterable Omnimodal World Models with Unified Camera Intent"
 subtitle: "A world model that jointly generates 720p video, sound, music, and speech while responding to continuous 6-DoF navigation across first- and third-person scenes."
+claim: "Walk through a generated world that makes its own sound, music and speech."
+topic: robots
 date: 2026-08-24
 status: RESEARCH
 category: deep-dive

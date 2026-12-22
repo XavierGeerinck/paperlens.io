@@ -1,0 +1,28 @@
+---
+/**
+ * Picks the hand-built opener an entry names in `opener:`. The same piece opens
+ * the home page (as a plate among others) and its own article (as the header).
+ */
+import type { CollectionEntry } from 'astro:content';
+import { TOPICS, longDate, minutes, nameOf, topicOf } from '../../lib/topics';
+import Handover from './Handover.astro';
+import Squeeze from './Squeeze.astro';
+import Shuffle from './Shuffle.astro';
+import Planted from './Planted.astro';
+
+interface Props {
+  entry: CollectionEntry<'ideas'>;
+  article?: boolean;
+}
+
+const { entry, article = false } = Astro.props;
+const Piece = { handover: Handover, squeeze: Squeeze, shuffle: Shuffle, planted: Planted }[entry.data.opener!];
+const source = `${nameOf(entry.data.title)}, ${longDate(entry.data.date)}. ${minutes(entry.data.readTime)} minute read.`;
+---
+
+<div style={`--c:${TOPICS[topicOf(entry.data)].color}`} class="opener">
+  <Piece {article} href={`/idea/${entry.slug}/`} {source}>
+    <slot name="bar" slot="bar" />
+    <slot name="facts" slot="facts" />
+  </Piece>
+</div>

@@ -108,7 +108,7 @@ const DeepDeltaSimulation: React.FC = () => {
 	return (
 		<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 bg-slate-950 text-slate-200 font-sans">
 			{/* LEFT: Side-by-Side Trajectory Comparison */}
-			<SchematicCard title="TRAJECTORY_COMPARISON">
+			<SchematicCard title="Trajectory comparison">
 				<div className="space-y-4">
 					<div className="grid grid-cols-2 gap-3">
 						{/* ResNet Trajectory */}
@@ -278,7 +278,7 @@ const DeepDeltaSimulation: React.FC = () => {
 			</SchematicCard>
 
 			{/* RIGHT: Controls and Geometry Mode */}
-			<SchematicCard title="DELTA_OPERATOR_CONTROL">
+			<SchematicCard title="Delta operator control">
 				<div className="space-y-6">
 					{/* Geometry Mode Selector */}
 					<div className="space-y-3">
@@ -296,7 +296,7 @@ const DeepDeltaSimulation: React.FC = () => {
 								}`}
 							>
 								β=0
-								<div className="text-[9px] mt-1">IDENTITY</div>
+								<div className="text-[9px] mt-1">Identity</div>
 							</button>
 							<button
 								type="button"
@@ -308,7 +308,7 @@ const DeepDeltaSimulation: React.FC = () => {
 								}`}
 							>
 								β=1
-								<div className="text-[9px] mt-1">PROJECT</div>
+								<div className="text-[9px] mt-1">Project</div>
 							</button>
 							<button
 								type="button"
@@ -320,7 +320,7 @@ const DeepDeltaSimulation: React.FC = () => {
 								}`}
 							>
 								β=2
-								<div className="text-[9px] mt-1">REFLECT</div>
+								<div className="text-[9px] mt-1">Reflect</div>
 							</button>
 						</div>
 						<div className="p-3 bg-slate-900/50 border border-slate-700/30 rounded text-xs font-mono text-slate-300">
@@ -407,11 +407,11 @@ const DeepDeltaSimulation: React.FC = () => {
 							>
 								{isRunning ? (
 									<>
-										<Pause size={16} /> PAUSE
+										<Pause size={16} /> Pause
 									</>
 								) : (
 									<>
-										<Play size={16} /> RUN LAYERS
+										<Play size={16} /> Run layers
 									</>
 								)}
 							</SchematicButton>

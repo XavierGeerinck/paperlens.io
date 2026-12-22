@@ -1,6 +1,8 @@
 ---
 title: "Mapping the Mind: Decoding LLMs with Sparse Autoencoders"
 subtitle: "Using smaller helper models to translate millions of cryptic neurons into human-understandable concepts."
+claim: "Turning a model’s tangled neurons into concepts you can name."
+topic: safety
 date: 2024-06-15
 status: RESEARCH
 category: paper

@@ -24,7 +24,7 @@ const RubinArchitectureSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="ARCHITECTURAL_EVOLUTION_COMPARISON">
+			<SchematicCard title="Architectural evolution comparison">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-6">
 					{/* LEFT: BLACKWELL (Previous Gen) */}
 					<div className="flex flex-col items-center gap-6 border-r border-slate-800 pr-4 opacity-80">
@@ -80,7 +80,7 @@ const RubinArchitectureSimulation: React.FC = () => {
 						</div>
 
 						{/* Chip Visual */}
-						<div className="relative w-40 h-40 bg-slate-800 rounded-lg border-2 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.1)] flex flex-col items-center justify-center p-2">
+						<div className="relative w-40 h-40 bg-slate-800 rounded-lg border-2 border-emerald-500 shadow-[0_0_20px_rgba(76,199,100,0.1)] flex flex-col items-center justify-center p-2">
 							<div className="absolute top-2 left-2 text-[9px] font-mono text-emerald-500">
 								4x Reticle
 							</div>
@@ -134,7 +134,7 @@ const RubinArchitectureSimulation: React.FC = () => {
 					<div className="p-3 bg-slate-800/50 rounded border border-slate-700">
 						<div className="flex items-center gap-2 text-slate-400 mb-1">
 							<Cpu size={14} />{" "}
-							<span className="text-xs font-bold">CPU ARCH</span>
+							<span className="text-xs font-bold">CPU arch</span>
 						</div>
 						<div className="flex justify-between items-end">
 							<div className="text-xs text-slate-500">Grace</div>
@@ -144,7 +144,7 @@ const RubinArchitectureSimulation: React.FC = () => {
 					<div className="p-3 bg-slate-800/50 rounded border border-slate-700">
 						<div className="flex items-center gap-2 text-slate-400 mb-1">
 							<Database size={14} />{" "}
-							<span className="text-xs font-bold">MEMORY</span>
+							<span className="text-xs font-bold">Memory</span>
 						</div>
 						<div className="flex justify-between items-end">
 							<div className="text-xs text-slate-500">HBM3e</div>
@@ -154,7 +154,7 @@ const RubinArchitectureSimulation: React.FC = () => {
 					<div className="p-3 bg-slate-800/50 rounded border border-slate-700">
 						<div className="flex items-center gap-2 text-slate-400 mb-1">
 							<Server size={14} />{" "}
-							<span className="text-xs font-bold">PROCESS</span>
+							<span className="text-xs font-bold">Process</span>
 						</div>
 						<div className="flex justify-between items-end">
 							<div className="text-xs text-slate-500">4NP</div>
@@ -206,10 +206,10 @@ const RubinArchitectureSimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "PAUSE_BENCHMARK" : "RUN_COMPARISON"}
+						{isRunning ? "Pause benchmark" : "Run comparison"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

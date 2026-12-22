@@ -1,6 +1,8 @@
 ---
 title: "Asahi Linux m1n1: The Hardware Puppeteer"
 subtitle: Reverse engineering Apple Silicon through real-time MMIO tracing and Python-based hypervisors.
+claim: "Reverse engineering a Mac by sitting between macOS and its chip."
+topic: chips
 date: 2026-01-02
 status: RESEARCH
 category: paper

@@ -391,7 +391,7 @@ const FrameGrid: React.FC<{ frame: Float64Array; size?: number }> = ({ frame, si
 						y={i * cell}
 						width={cell}
 						height={cell}
-						fill={`rgba(99, 102, 241, ${Math.min(1, v)})`}
+						fill={`rgba(183, 155, 255, ${Math.min(1, v)})`}
 					/>
 				);
 			})}
@@ -419,8 +419,8 @@ const ScatterPanel: React.FC<{
 				<div className="text-[9px] font-mono text-zinc-500">{subtitle}</div>
 			</div>
 			<svg width="100%" viewBox={`0 0 ${W} ${H}`} className="block bg-zinc-950 border border-zinc-800">
-				<line x1={0} y1={H / 2} x2={W} y2={H / 2} stroke="#22272f" />
-				<line x1={W / 2} y1={0} x2={W / 2} y2={H} stroke="#22272f" />
+				<line x1={0} y1={H / 2} x2={W} y2={H / 2} stroke="#292824" />
+				<line x1={W / 2} y1={0} x2={W / 2} y2={H} stroke="#292824" />
 				{showUnitEllipse && (
 					<>
 						<ellipse
@@ -429,12 +429,12 @@ const ScatterPanel: React.FC<{
 							rx={W / 6}
 							ry={H / 6}
 							fill="none"
-							stroke="#f5a623"
+							stroke="#ffc400"
 							strokeWidth={1}
 							strokeDasharray="3 3"
 							opacity={0.8}
 						/>
-						<text x={W / 2 + W / 6 + 4} y={H / 2 - 4} fontFamily="monospace" fontSize={9} fill="#f5a623">
+						<text x={W / 2 + W / 6 + 4} y={H / 2 - 4} fontSize={9} fill="#ffc400">
 							N(0,I)
 						</text>
 					</>
@@ -468,9 +468,9 @@ const LineChart: React.FC<{
 	const sy = (v: number) => H - 14 - ((tr(v) - lo) / span) * (H - 24);
 	return (
 		<svg width="100%" viewBox={`0 0 ${W} ${H}`} className="block">
-			<line x1={25} y1={H - 14} x2={W} y2={H - 14} stroke="#323944" />
+			<line x1={25} y1={H - 14} x2={W} y2={H - 14} stroke="#3d3b36" />
 			{yLabel && (
-				<text x={4} y={14} fontFamily="monospace" fontSize={9} fill="#6b7583">
+				<text x={4} y={14} fontSize={9} fill="#918d84">
 					{yLabel}
 				</text>
 			)}
@@ -484,7 +484,7 @@ const LineChart: React.FC<{
 						stroke={s.color}
 						strokeWidth={1.5}
 					/>
-					<text x={W - 88} y={14 + k * 12} fontFamily="monospace" fontSize={10} fill={s.color}>
+					<text x={W - 88} y={14 + k * 12} fontSize={9} fill={s.color}>
 						{s.label}
 					</text>
 				</g>
@@ -736,7 +736,7 @@ const LeWorldModelSimulation: React.FC = () => {
 							title="Naive  ·  λ = 0"
 							subtitle="Latent z_t scatter (last 200)"
 							points={latNaive}
-							color="#f5555d"
+							color="#ff5c4d"
 							status={
 								naiveCollapsed ? (
 									<span className="text-red-400 inline-flex items-center gap-1">
@@ -754,7 +754,7 @@ const LeWorldModelSimulation: React.FC = () => {
 							title={`LeWM  ·  λ = ${lambda.toFixed(2)}`}
 							subtitle="Latent z_t scatter (last 200)"
 							points={latLewm}
-							color="#8b6cf2"
+							color="#b79bff"
 							showUnitEllipse
 							status={
 								lewmHealthy ? (
@@ -777,8 +777,8 @@ const LeWorldModelSimulation: React.FC = () => {
 							</div>
 							<LineChart
 								series={[
-									{ values: traceNaiveHist, color: "#f5555d", label: "naive" },
-									{ values: traceLewmHist, color: "#8b6cf2", label: "LeWM" },
+									{ values: traceNaiveHist, color: "#ff5c4d", label: "naive" },
+									{ values: traceLewmHist, color: "#b79bff", label: "LeWM" },
 								]}
 								yLog
 								height={140}
@@ -809,7 +809,7 @@ const LeWorldModelSimulation: React.FC = () => {
 										<rect x={0} y={0} width={W} height={H} />
 									</clipPath>
 								</defs>
-								<rect x={1} y={1} width={W - 2} height={H - 2} fill="none" stroke="#22272f" />
+								<rect x={1} y={1} width={W - 2} height={H - 2} fill="none" stroke="#292824" />
 								<g clipPath="url(#rolloutClip)">
 									{rollout.truth.length > 0 && (
 										<>
@@ -818,7 +818,7 @@ const LeWorldModelSimulation: React.FC = () => {
 													.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p[0])},${sy(p[1])}`)
 													.join(" ")}
 												fill="none"
-												stroke="#35d492"
+												stroke="#4cc764"
 												strokeWidth={2}
 											/>
 											<path
@@ -826,7 +826,7 @@ const LeWorldModelSimulation: React.FC = () => {
 													.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p[0])},${sy(p[1])}`)
 													.join(" ")}
 												fill="none"
-												stroke="#f5555d"
+												stroke="#ff5c4d"
 												strokeWidth={1.5}
 												strokeDasharray="3 3"
 											/>
@@ -835,7 +835,7 @@ const LeWorldModelSimulation: React.FC = () => {
 													.map((p, i) => `${i === 0 ? "M" : "L"}${sx(p[0])},${sy(p[1])}`)
 													.join(" ")}
 												fill="none"
-												stroke="#8b6cf2"
+												stroke="#b79bff"
 												strokeWidth={1.5}
 												strokeDasharray="3 3"
 											/>
@@ -844,7 +844,7 @@ const LeWorldModelSimulation: React.FC = () => {
 												cx={sx(rollout.truth[0][0])}
 												cy={sy(rollout.truth[0][1])}
 												r={4}
-												fill="#f8c05a"
+												fill="#ffd64d"
 											/>
 											{/* End markers — make the final positions explicit. */}
 											{rollout.truth.length > 1 && (
@@ -853,32 +853,32 @@ const LeWorldModelSimulation: React.FC = () => {
 														cx={sx(rollout.truth[rollout.truth.length - 1][0])}
 														cy={sy(rollout.truth[rollout.truth.length - 1][1])}
 														r={3}
-														fill="#35d492"
+														fill="#4cc764"
 													/>
 													<circle
 														cx={sx(rollout.naive[rollout.naive.length - 1][0])}
 														cy={sy(rollout.naive[rollout.naive.length - 1][1])}
 														r={3}
-														fill="#f5555d"
+														fill="#ff5c4d"
 													/>
 													<circle
 														cx={sx(rollout.lewm[rollout.lewm.length - 1][0])}
 														cy={sy(rollout.lewm[rollout.lewm.length - 1][1])}
 														r={3}
-														fill="#8b6cf2"
+														fill="#b79bff"
 													/>
 												</>
 											)}
 										</>
 									)}
 								</g>
-								<text x={W - 110} y={14} fontFamily="monospace" fontSize={10} fill="#35d492">
+								<text x={W - 110} y={14} fontSize={9} fill="#4cc764">
 									ground truth
 								</text>
-								<text x={W - 110} y={26} fontFamily="monospace" fontSize={10} fill="#f5555d">
+								<text x={W - 110} y={26} fontSize={9} fill="#ff5c4d">
 									naive
 								</text>
-								<text x={W - 110} y={38} fontFamily="monospace" fontSize={10} fill="#8b6cf2">
+								<text x={W - 110} y={38} fontSize={9} fill="#b79bff">
 									LeWM
 								</text>
 							</svg>

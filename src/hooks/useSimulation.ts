@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 export interface SimulationConfig<T> {
 	initialState: T;
@@ -7,12 +7,21 @@ export interface SimulationConfig<T> {
 	onLog?: (state: T, tick: number) => string | null;
 }
 
+/**
+ * Whether the simulation is on screen; DemoView provides it. A reader should
+ * arrive at something already moving rather than at an empty panel with a Run
+ * button, and nothing should keep ticking once it has been scrolled past.
+ */
+export const OnScreen = createContext(false);
+
 export function useSimulation<T extends Record<string, unknown>>({
 	initialState,
 	tickRate = 200,
 	onTick,
 	onLog,
 }: SimulationConfig<T>) {
+	const onScreen = useContext(OnScreen);
+	const started = useRef(false);
 	const [isRunning, setIsRunning] = useState(false);
 	const [state, setState] = useState<T>(initialState);
 	const [logs, setLogs] = useState<string[]>([]);
@@ -22,8 +31,14 @@ export function useSimulation<T extends Record<string, unknown>>({
 	const [history, setHistory] = useState<Record<string, number[]>>({});
 
 	useEffect(() => {
+		if (!onScreen || started.current) return;
+		started.current = true;
+		if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setIsRunning(true);
+	}, [onScreen]);
+
+	useEffect(() => {
 		let interval: number;
-		if (isRunning) {
+		if (isRunning && onScreen) {
 			interval = window.setInterval(() => {
 				setEpoch((e) => {
 					const newEpoch = e + 1;
@@ -63,9 +78,12 @@ export function useSimulation<T extends Record<string, unknown>>({
 			}, tickRate);
 		}
 		return () => clearInterval(interval);
-	}, [isRunning, onTick, onLog, tickRate]);
+	}, [isRunning, onScreen, onTick, onLog, tickRate]);
 
-	const start = useCallback(() => setIsRunning(true), []);
+	const start = useCallback(() => {
+		started.current = true;
+		setIsRunning(true);
+	}, []);
 	const stop = useCallback(() => setIsRunning(false), []);
 	const update = useCallback(
 		(patch: Partial<T> | ((prevState: T) => Partial<T>)) => {

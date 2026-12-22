@@ -27,11 +27,11 @@ const DreamZeroSimulation: FC = () => {
     // Helper: Draw the Lab Environment
     const drawLab = (ctx: CanvasRenderingContext2D, width: number, height: number, env: 'training' | 'ood') => {
         // Background
-        ctx.fillStyle = "#0d0f13";
+        ctx.fillStyle = "#000000";
         ctx.fillRect(0,0,width,height);
 
         // Grid Lines (Technical Look)
-        ctx.strokeStyle = "#161a20";
+        ctx.strokeStyle = "#191815";
         ctx.lineWidth = 1;
         for(let i=0; i<width; i+=40) {
             ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,height); ctx.stroke();
@@ -41,11 +41,11 @@ const DreamZeroSimulation: FC = () => {
         }
 
         // Draw Base
-        ctx.fillStyle = "#323944";
+        ctx.fillStyle = "#3d3b36";
         ctx.beginPath();
         ctx.arc(BASE_X, BASE_Y, 20, Math.PI, 0); // Semicircle base
         ctx.fill();
-        ctx.fillStyle = "#98a2ae";
+        ctx.fillStyle = "#a8a49b";
         ctx.fillRect(BASE_X - 15, BASE_Y, 30, 10);
 
         if (env === 'ood') {
@@ -55,8 +55,8 @@ const DreamZeroSimulation: FC = () => {
             const obsY = BASE_Y - 100;
             
             // Draw Obstacle (Red Glass Block)
-            ctx.fillStyle = "rgba(239, 68, 68, 0.2)"; // faint red fill
-            ctx.strokeStyle = "#f5555d";
+            ctx.fillStyle = "rgba(255, 92, 77, 0.2)"; // faint red fill
+            ctx.strokeStyle = "#ff5c4d";
             ctx.lineWidth = 2;
             
             ctx.beginPath();
@@ -65,10 +65,10 @@ const DreamZeroSimulation: FC = () => {
             ctx.stroke();
             
             // Label
-            ctx.fillStyle = "#f5555d";
-            ctx.font = "10px monospace";
+            ctx.fillStyle = "#ff5c4d";
+            ctx.font = "12px 'Special Gothic', sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText("UNKNOWN OBSTACLE", obsX, obsY + 45);
+            ctx.fillText("Unknown obstacle", obsX, obsY + 45);
         }
     };
 
@@ -85,7 +85,7 @@ const DreamZeroSimulation: FC = () => {
         const endY = BASE_Y + Math.sin(rad) * ARM_LENGTH;
 
         // Arm Link
-        ctx.strokeStyle = isGhost ? (collision ? "#e13540" : "#35d492") : "#4c9ef5";
+        ctx.strokeStyle = isGhost ? (collision ? "#ff5c4d" : "#4cc764") : "#4f93ff";
         ctx.lineWidth = isGhost ? 4 : 8;
         if(isGhost) ctx.setLineDash([5,5]);
         
@@ -100,12 +100,12 @@ const DreamZeroSimulation: FC = () => {
             ctx.stroke();
             
             // Explosion
-            ctx.fillStyle = "#e13540";
+            ctx.fillStyle = "#ff5c4d";
             ctx.beginPath();
             ctx.arc(impactX, impactY, 10, 0, Math.PI*2);
             ctx.fill();
             ctx.fillStyle = "#fff";
-            ctx.font = "bold 14px sans-serif";
+            ctx.font = "bold 14px 'Special Gothic', sans-serif";
             ctx.fillText("💥", impactX-7, impactY+5);
         } else {
             ctx.lineTo(endX, endY);
@@ -115,7 +115,7 @@ const DreamZeroSimulation: FC = () => {
             ctx.save();
             ctx.translate(endX, endY);
             ctx.rotate(rad + Math.PI/2);
-            ctx.fillStyle = isGhost ? (collision ? "#e13540" : "#35d492") : "#d5dbe3";
+            ctx.fillStyle = isGhost ? (collision ? "#ff5c4d" : "#4cc764") : "#dad8d3";
             ctx.fillRect(-10, -10, 20, 20); // Gripper box
             // Fingers
             ctx.fillRect(-15, -15, 5, 15);
@@ -174,7 +174,7 @@ const DreamZeroSimulation: FC = () => {
 
     return (
         <div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-            <SchematicCard title="ROBOTIC_PRECOGNITION_UNIT">
+            <SchematicCard title="Robotic precognition unit">
                 <div className="flex flex-col gap-6">
                     {/* CONTROLS */}
                     <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-800/50 p-4 rounded-lg border border-slate-700">
@@ -189,7 +189,7 @@ const DreamZeroSimulation: FC = () => {
                                         : 'text-slate-500 hover:text-slate-300'
                                 }`}
                             >
-                                FACTORY (CLEAN)
+                                Factory (clean)
                             </button>
                             <button
                                 type="button"
@@ -200,13 +200,13 @@ const DreamZeroSimulation: FC = () => {
                                         : 'text-slate-500 hover:text-slate-300'
                                 }`}
                             >
-                                LAB (CLUTTERED)
+                                Lab (cluttered)
                             </button>
                         </div>
 
                         {/* Slider */}
                         <div className="flex-1 w-full max-w-lg flex items-center gap-4">
-                            <div className="text-[10px] font-mono whitespace-nowrap text-slate-500">ROTATE LEFT</div>
+                            <div className="text-[10px] font-mono whitespace-nowrap text-slate-500">Rotate left</div>
                             <input
                                 type="range"
                                 min={-70}
@@ -216,7 +216,7 @@ const DreamZeroSimulation: FC = () => {
                                 onChange={(e) => setState(s => ({...s, steeringAngle: Number(e.target.value)}))}
                                 className="w-full accent-blue-500 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer"
                             />
-                            <div className="text-[10px] font-mono whitespace-nowrap text-slate-500">ROTATE RIGHT</div>
+                            <div className="text-[10px] font-mono whitespace-nowrap text-slate-500">Rotate right</div>
                         </div>
                     </div>
 
@@ -230,7 +230,7 @@ const DreamZeroSimulation: FC = () => {
                                     <Brain size={14} /> Standard Helper
                                 </div>
                                 <div className="bg-slate-800 text-slate-400 text-[10px] px-2 py-0.5 rounded font-mono border border-slate-600">
-                                    PREDICTION: OK ✅
+                                    Prediction: OK ✅
                                 </div>
                              </div>
                              
@@ -242,7 +242,7 @@ const DreamZeroSimulation: FC = () => {
                                 />
                                 {state.environment === 'ood' && (
                                     <div className="absolute top-2 left-2 right-2 bg-rose-950/80 border border-rose-900 p-2 rounded text-[10px] text-rose-200 backdrop-blur-md">
-                                        ⚠️ BLIND ERROR: Model predicts arm can move through the obstacle freely.
+                                        ⚠️ Blind error: Model predicts arm can move through the obstacle freely.
                                     </div>
                                 )}
                              </div>
@@ -259,12 +259,12 @@ const DreamZeroSimulation: FC = () => {
                                         ? 'bg-rose-900/50 text-rose-400 border-rose-500 animate-pulse' 
                                         : 'bg-emerald-900/50 text-emerald-400 border-emerald-500'
                                 }`}>
-                                    PREDICTION: {isCrash ? 'COLLISION 💥' : 'CLEAR ✅'}
+                                    Prediction: {isCrash ? 'COLLISION 💥' : 'CLEAR ✅'}
                                 </div>
                              </div>
                              
                              <div className={`relative aspect-[4/3] bg-black rounded-lg border overflow-hidden transition-colors ${
-                                 isCrash ? 'border-rose-500 shadow-[0_0_20px_rgba(244,63,94,0.3)]' : 'border-emerald-500/50'
+                                 isCrash ? 'border-rose-500 shadow-[0_0_20px_rgba(255,92,77,0.3)]' : 'border-emerald-500/50'
                              }`}>
                                 <canvas 
                                     ref={rightCanvasRef}

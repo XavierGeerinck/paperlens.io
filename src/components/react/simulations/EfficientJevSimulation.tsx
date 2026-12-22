@@ -155,9 +155,9 @@ const EfficientJevSimulation: React.FC = () => {
 							background:
 								i === winnerIdx
 									? winnerIdx === result.trueBest
-										? "#14b8a6"
-										: "#f87171"
-									: "rgba(148,163,184,0.45)",
+										? "#5ccbeb"
+										: "#ff5c4d"
+									: "rgba(168, 164, 155,0.45)",
 						}}
 					/>
 				))}
@@ -191,20 +191,20 @@ const EfficientJevSimulation: React.FC = () => {
 						: PRESETS[activePreset].note}
 				</p>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="OPTIONS (K)" value={`${params.k}`} />
-					<DataReadout label="BALANCED LAYOUTS" value={`${result.layouts}`} />
+					<DataReadout label="Options (K)" value={`${params.k}`} />
+					<DataReadout label="Balanced layouts" value={`${result.layouts}`} />
 					<DataReadout
 						label="ALL ORDERS (K!)"
 						value={result.allOrders.toLocaleString("en-GB")}
 					/>
 					<DataReadout
-						label="RESIDUAL BIAS SPREAD"
+						label="Residual bias spread"
 						value={`${result.oneResidual.toFixed(2)} to ${result.balancedResidual.toFixed(2)}`}
 					/>
 				</div>
 				{bar("ONE LAYOUT, CALLER'S ORDER", result.oneScores, result.oneWinner)}
 				{bar(
-					`BINARY BALANCED, ${result.layouts} LAYOUTS AVERAGED`,
+					`Binary balanced, ${result.layouts} layouts averaged`,
 					result.balancedScores,
 					result.balancedWinner,
 				)}

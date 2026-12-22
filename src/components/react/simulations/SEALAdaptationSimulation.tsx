@@ -149,7 +149,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 		const radius = Math.min(rect.width, rect.height) * 0.35;
 
 		// Draw circular RL loop
-		ctx.strokeStyle = "rgba(59, 130, 246, 0.3)";
+		ctx.strokeStyle = "rgba(79, 147, 255, 0.3)";
 		ctx.lineWidth = 2;
 		ctx.beginPath();
 		ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
@@ -157,14 +157,14 @@ const SEALAdaptationSimulation: React.FC = () => {
 
 		// Draw 4 stages of SEAL loop
 		const stages = [
-			{ label: "Generate", icon: "📝", angle: 0, color: "#4c9ef5" },
-			{ label: "Apply SFT", icon: "⚙️", angle: Math.PI / 2, color: "#35d492" },
-			{ label: "Evaluate", icon: "📊", angle: Math.PI, color: "#f5a623" },
+			{ label: "Generate", icon: "📝", angle: 0, color: "#4f93ff" },
+			{ label: "Apply SFT", icon: "⚙️", angle: Math.PI / 2, color: "#4cc764" },
+			{ label: "Evaluate", icon: "📊", angle: Math.PI, color: "#ffc400" },
 			{
 				label: "Reinforce",
 				icon: "🎯",
 				angle: (3 * Math.PI) / 2,
-				color: "#7452e6",
+				color: "#a188e0",
 			},
 		];
 
@@ -189,7 +189,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 
 			// Draw label
 			ctx.fillStyle = "#fff";
-			ctx.font = "12px 'JetBrains Mono', monospace";
+			ctx.font = "14.5px 'Special Gothic', sans-serif";
 			ctx.textAlign = "center";
 			ctx.fillText(stage.label, x, y + 55);
 		});
@@ -226,12 +226,12 @@ const SEALAdaptationSimulation: React.FC = () => {
 
 		// Draw iteration counter in center
 		ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-		ctx.font = "bold 24px 'JetBrains Mono', monospace";
+		ctx.font = "bold 29px 'Special Gothic', sans-serif";
 		ctx.textAlign = "center";
 		ctx.fillText(`Round ${state.iteration}`, centerX, centerY - 10);
 
-		ctx.font = "12px 'JetBrains Mono', monospace";
-		ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
+		ctx.font = "14.5px 'Special Gothic', sans-serif";
+		ctx.fillStyle = "rgba(168, 164, 155, 0.8)";
 		ctx.fillText(`ReST-EM`, centerX, centerY + 10);
 	}, [state, isRunning, epoch]);
 
@@ -258,17 +258,17 @@ const SEALAdaptationSimulation: React.FC = () => {
 							{!isRunning ? (
 								<SchematicButton onClick={start} className="flex-1">
 									<Play size={16} />
-									START RL LOOP
+									Start RL loop
 								</SchematicButton>
 							) : (
 								<SchematicButton onClick={stop} className="flex-1">
 									<Pause size={16} />
-									PAUSE
+									Pause
 								</SchematicButton>
 							)}
 							<SchematicButton onClick={reset}>
 								<RotateCcw size={16} />
-								RESET
+								Reset
 							</SchematicButton>
 						</div>
 
@@ -276,7 +276,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 						<div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50 space-y-3">
 							<div>
 								<div className="flex items-center justify-between text-[10px] uppercase font-mono text-slate-400 mb-2">
-									<span>EDITS PER TASK: {numEditsPerTask}</span>
+									<span>Edits per task: {numEditsPerTask}</span>
 									<Zap size={12} className="text-blue-400" />
 								</div>
 								<input
@@ -293,7 +293,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 
 							<div>
 								<div className="flex items-center justify-between text-[10px] uppercase font-mono text-slate-400 mb-2">
-									<span>TOP-K SELECTION: {topK}</span>
+									<span>Top-k selection: {topK}</span>
 									<GitBranch size={12} className="text-emerald-400" />
 								</div>
 								<input
@@ -367,7 +367,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 						<div className="bg-black/40 rounded-lg p-4 border border-slate-700/50">
 							<div className="text-[10px] uppercase font-mono text-slate-400 mb-3 flex items-center gap-2">
 								<TrendingUp size={12} />
-								TRAINING PROGRESS
+								Training progress
 							</div>
 							<svg
 								viewBox="0 0 300 150"
@@ -383,7 +383,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 										y1={150 - y * 1.5}
 										x2="300"
 										y2={150 - y * 1.5}
-										stroke="rgba(71, 85, 105, 0.3)"
+										stroke="rgba(61, 59, 54, 0.3)"
 										strokeWidth="1"
 									/>
 								))}
@@ -399,7 +399,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 											})
 											.join(" ")}
 										fill="none"
-										stroke="rgb(59, 130, 246)"
+										stroke="rgb(79, 147, 255)"
 										strokeWidth="2"
 									/>
 								)}
@@ -415,7 +415,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 											})
 											.join(" ")}
 										fill="none"
-										stroke="rgb(251, 113, 133)"
+										stroke="rgb(255, 92, 77)"
 										strokeWidth="2"
 										strokeDasharray="4,4"
 									/>
@@ -425,18 +425,18 @@ const SEALAdaptationSimulation: React.FC = () => {
 								<text
 									x="10"
 									y="15"
-									fill="rgb(59, 130, 246)"
+									fill="rgb(79, 147, 255)"
 									fontSize="10"
-									fontFamily="monospace"
+									
 								>
 									— Accuracy
 								</text>
 								<text
 									x="10"
 									y="30"
-									fill="rgb(251, 113, 133)"
+									fill="rgb(255, 92, 77)"
 									fontSize="10"
-									fontFamily="monospace"
+									
 								>
 									- - Retention
 								</text>
@@ -447,7 +447,7 @@ const SEALAdaptationSimulation: React.FC = () => {
 						<div className="bg-black/40 rounded-lg p-4 border border-slate-700/50">
 							<div className="text-[10px] uppercase font-mono text-slate-400 mb-3 flex items-center gap-2">
 								<Database size={12} />
-								SELF-EDIT REWARDS
+								Self-edit rewards
 							</div>
 							<div className="space-y-1">
 								{state.edits.slice(0, 8).map((edit, idx) => {

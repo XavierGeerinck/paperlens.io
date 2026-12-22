@@ -242,7 +242,7 @@ const DigitalRedQueenSimulation: React.FC = () => {
 
 	return (
 		<div className="w-full max-w-4xl mx-auto p-4 space-y-6">
-			<SchematicCard title="DIGITAL RED QUEEN: EVOLUTIONARY ARENA">
+			<SchematicCard title="Digital Red Queen: evolutionary arena">
 				<div className="space-y-4">
 					{/* Controls & Legend */}
 					<div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-zinc-900/50 p-4 rounded-lg border border-zinc-800">
@@ -250,7 +250,7 @@ const DigitalRedQueenSimulation: React.FC = () => {
 						<div className="space-y-2 col-span-1">
 							<div className="flex justify-between items-center">
 								<span className="text-xs text-red-400 font-mono font-bold flex items-center gap-1">
-									<ChevronRight size={12} /> P1 (RED)
+									<ChevronRight size={12} /> P1 (red)
 								</span>
 								<select
 									value={p1Strategy}
@@ -264,7 +264,7 @@ const DigitalRedQueenSimulation: React.FC = () => {
 							</div>
 							<div className="flex justify-between items-center">
 								<span className="text-xs text-blue-400 font-mono font-bold flex items-center gap-1">
-									<ChevronRight size={12} /> P2 (BLUE)
+									<ChevronRight size={12} /> P2 (blue)
 								</span>
 								<select
 									value={p2Strategy}
@@ -295,7 +295,7 @@ const DigitalRedQueenSimulation: React.FC = () => {
 								/>
 							</div>
 							<div className="font-mono text-xs text-zinc-500">
-								CYCLE:{" "}
+								Cycle:{" "}
 								<span
 									className={`font-bold ${isRunning ? "text-emerald-400" : "text-white"}`}
 								>
@@ -340,17 +340,17 @@ const DigitalRedQueenSimulation: React.FC = () => {
 							<div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 backdrop-blur-sm">
 								<div className="text-3xl font-bold font-mono flex flex-col items-center gap-4 animate-in zoom-in duration-200">
 									{state.winner === 1 && (
-										<span className="text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.8)]">
-											RED DOMINANCE
+										<span className="text-red-500 drop-shadow-[0_0_10px_rgba(255,92,77,0.8)]">
+											Red dominance
 										</span>
 									)}
 									{state.winner === 2 && (
-										<span className="text-blue-500 drop-shadow-[0_0_10px_rgba(59,130,246,0.8)]">
-											BLUE DOMINANCE
+										<span className="text-blue-500 drop-shadow-[0_0_10px_rgba(79,147,255,0.8)]">
+											Blue dominance
 										</span>
 									)}
 									{state.winner === 0 && (
-										<span className="text-zinc-400">MUTUAL DESTRUCTION</span>
+										<span className="text-zinc-400">Mutual destruction</span>
 									)}
 								</div>
 							</div>
@@ -397,22 +397,22 @@ const DigitalRedQueenSimulation: React.FC = () => {
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
 						<div>
 							<h4 className="text-sm font-bold text-zinc-300 mb-2 font-mono">
-								STRATEGY INTELLIGENCE
+								Strategy intelligence
 							</h4>
 							<ul className="space-y-2 text-xs text-zinc-400">
 								<li>
-									<strong className="text-emerald-400">IMP:</strong> A simple
+									<strong className="text-emerald-400">Imp:</strong> A simple
 									virus. It copies itself forward blindly. Watch for rapid
 									single-file color changes.
 								</li>
 								<li>
-									<strong className="text-purple-400">DWARF:</strong> A bomber.
+									<strong className="text-purple-400">Dwarf:</strong> A bomber.
 									It moves slowly but leaves deadly{" "}
 									<span className="text-zinc-500">DAT</span> commands behind.
 									Use against Imps.
 								</li>
 								<li>
-									<strong className="text-orange-400">SWARM:</strong> The DRQ
+									<strong className="text-orange-400">Swarm:</strong> The DRQ
 									meta. It splits into multiple process threads to overwhelm the
 									opponent while bombing.
 								</li>
@@ -420,7 +420,7 @@ const DigitalRedQueenSimulation: React.FC = () => {
 						</div>
 						<div>
 							<h4 className="text-sm font-bold text-zinc-300 mb-2 font-mono">
-								VISUAL DECODER
+								Visual decoder
 							</h4>
 							<ul className="space-y-2 text-xs text-zinc-400">
 								<li className="flex items-center gap-2">

@@ -180,7 +180,7 @@ const DeepSeekModel1Simulation: FC = () => {
 		<div className="grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 bg-zinc-950 rounded-xl overflow-hidden">
 			{/* Sidebar: Controls & High-level Status */}
 			<div className="lg:col-span-4 space-y-4">
-				<SchematicCard title="MODEL1 CONTROLLER">
+				<SchematicCard title="MODEL1 controller">
 					<div className="space-y-6">
 						<div className="flex justify-between items-center bg-zinc-900/50 p-3 rounded border border-zinc-800">
 							<div>
@@ -232,7 +232,7 @@ const DeepSeekModel1Simulation: FC = () => {
 									</span>
 								</div>
 								<div className="h-10 bg-zinc-900/50 rounded border border-zinc-800 p-1">
-									{renderSparkline(history.latency, "#f8c05a", 32)}
+									{renderSparkline(history.latency, "#ffd64d", 32)}
 								</div>
 							</div>
 						</div>
@@ -261,7 +261,7 @@ const DeepSeekModel1Simulation: FC = () => {
 
 			{/* Main Panel: Architecture Visualization */}
 			<div className="lg:col-span-8 space-y-4">
-				<SchematicCard title="ENTROPY ROUTING ENGINE">
+				<SchematicCard title="Entropy routing engine">
 					<div className="relative h-64 bg-zinc-900/30 rounded border border-zinc-800 flex items-center justify-around overflow-hidden">
 						{/* Background Grid */}
 						<div className="absolute inset-0 bg-grid opacity-10 pointer-events-none" />
@@ -269,12 +269,12 @@ const DeepSeekModel1Simulation: FC = () => {
 						{/* Input Side */}
 						<div className="z-10 flex flex-col items-center">
 							<div
-								className={`p-4 rounded-xl border-2 transition-all duration-300 ${isRunning ? "border-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.3)] animate-pulse" : "border-zinc-700"}`}
+								className={`p-4 rounded-xl border-2 transition-all duration-300 ${isRunning ? "border-indigo-500 shadow-[0_0_15px_rgba(183,155,255,0.3)] animate-pulse" : "border-zinc-700"}`}
 							>
 								<Activity className="w-8 h-8 text-indigo-400" />
 							</div>
 							<span className="mt-2 text-[10px] font-mono text-zinc-400">
-								INPUT STREAM
+								Input stream
 							</span>
 						</div>
 
@@ -301,7 +301,7 @@ const DeepSeekModel1Simulation: FC = () => {
 								/>
 							</div>
 							<span className="text-[10px] font-mono text-zinc-400">
-								DYNAMIC ROUTER
+								Dynamic router
 							</span>
 						</div>
 
@@ -316,7 +316,7 @@ const DeepSeekModel1Simulation: FC = () => {
 										DEEP MoE
 									</div>
 									<div className="text-[9px] font-mono text-amber-500/70">
-										REASONING STACK
+										Reasoning stack
 									</div>
 								</div>
 							</div>
@@ -327,10 +327,10 @@ const DeepSeekModel1Simulation: FC = () => {
 								<Database className="w-6 h-6 text-emerald-500" />
 								<div>
 									<div className="text-[11px] font-mono font-bold text-emerald-200">
-										ENGRAM
+										Engram
 									</div>
 									<div className="text-[9px] font-mono text-emerald-500/70">
-										FACT LOOKUP
+										Fact lookup
 									</div>
 								</div>
 							</div>
@@ -351,22 +351,22 @@ const DeepSeekModel1Simulation: FC = () => {
 					</div>
 				</SchematicCard>
 
-				<SchematicCard title="VALUE VECTOR POSITION AWARENESS (VVPA)">
+				<SchematicCard title="Value vector position awareness (VVPA)">
 					<div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-6 bg-zinc-950 rounded border border-zinc-900">
 						<VectorViz
 							label="Semantic Value (v_t)"
 							values={state.currentValueVector}
-							color="#8b6cf2"
+							color="#b79bff"
 						/>
 						<VectorViz
 							label="Positional Signal (R_m)"
 							values={state.positionalSignal}
-							color="#e13540"
+							color="#ff5c4d"
 						/>
 						<VectorViz
 							label="Combined VVPA Output"
 							values={state.combinedVector}
-							color="#35d492"
+							color="#4cc764"
 						/>
 					</div>
 					<div className="mt-4 p-3 bg-zinc-900/50 rounded border border-zinc-800">

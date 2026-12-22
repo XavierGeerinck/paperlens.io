@@ -1,0 +1,56 @@
+---
+/**
+ * The archive as sentences. Colour is topic; the newest are set largest.
+ *
+ * Every entry is in the HTML, with everything it can be searched by in
+ * `data-find`; src/scripts/find.ts only hides rows and resizes what is left.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { TOPICS, claimOf, minutes, nameOf, plain, shortDate, topicOf } from '../lib/topics';
+import { claimSize } from '../lib/claim-size';
+
+interface Props {
+  entries: CollectionEntry<'ideas'>[];
+  /** topic buttons and the search box */
+  find?: boolean;
+  /** set every line at the size of the n-th, for short lists that are not the main event */
+  from?: number;
+}
+
+const { entries, find = false, from = 0 } = Astro.props;
+
+const rows = entries.map((entry) => {
+  const topic = topicOf(entry.data);
+  const claim = plain(claimOf(entry.data));
+  return {
+    slug: entry.slug,
+    topic,
+    claim,
+    name: nameOf(entry.data.title),
+    when: shortDate(entry.data.date),
+    minutes: minutes(entry.data.readTime),
+    find: [claim, entry.data.title, plain(entry.data.subtitle), TOPICS[topic].label, ...entry.data.tags].join(' ').toLowerCase(),
+  };
+});
+const used = Object.entries(TOPICS).filter(([key]) => rows.some((row) => row.topic === key));
+---
+
+{find && (
+  <div class="find" role="group" aria-label="Filter papers">
+    {used.map(([key, topic]) => (
+      <button type="button" class="topic" style={`--c:${topic.color}`} data-topic={key} aria-pressed="false">{topic.label}</button>
+    ))}
+    <input type="search" placeholder="Search the papers" aria-label="Search the papers" autocomplete="off" />
+  </div>
+)}
+<ol class="claims">
+  {rows.map((row, i) => (
+    <li data-topic={row.topic} data-find={find ? row.find : undefined}>
+      <a href={`/idea/${row.slug}/`} style={`--c:${TOPICS[row.topic].color};--s:${claimSize(i + from)}`}>
+        <span class="claim">{row.claim}</span>
+        <span class="meta"><b>{row.name}</b>, {row.when}, {row.minutes} min</span>
+      </a>
+    </li>
+  ))}
+</ol>
+{find && <p class="none" role="status"></p>}

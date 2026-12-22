@@ -66,7 +66,7 @@ const BrainMimeticSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="TEST_TIME_PLASTICITY_COMPARISON">
+			<SchematicCard title="Test time plasticity comparison">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
 					{/* LEFT: STATIC (TRANSFORMER) */}
 					<div className="flex flex-col gap-4 border-r border-slate-800 pr-6 opacity-80">
@@ -183,10 +183,10 @@ const BrainMimeticSimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "HALT_INFERENCE" : "START_INFERENCE"}
+						{isRunning ? "Halt inference" : "Start inference"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>
