@@ -110,7 +110,7 @@ const ClosedBookThinkingSimulation: React.FC = () => {
 	return (
 		<div className="flex flex-col gap-4">
 			<SchematicCard
-				title="CLOSED-BOOK THINKING // VISIBILITY TOY"
+				title="Closed-book thinking: visibility toy"
 				status="toy: exact cost arithmetic under stated assumptions, accuracy not modelled, paper numbers in the entry"
 			>
 				<div className="flex flex-wrap gap-2 mb-4">
@@ -133,14 +133,14 @@ const ClosedBookThinkingSimulation: React.FC = () => {
 						: PRESETS[activePreset].note}
 				</p>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="VANILLA COST" value="1.00x" />
-					<DataReadout label="HALF REPLY COST" value={`${result.shortRatio.toFixed(2)}x`} />
-					<DataReadout label="CLOSED-BOOK COST" value={`${result.closedRatio.toFixed(2)}x`} />
-					<DataReadout label="PAPER (MODELLED)" value="0.17x" />
+					<DataReadout label="Vanilla cost" value="1.00x" />
+					<DataReadout label="Half reply cost" value={`${result.shortRatio.toFixed(2)}x`} />
+					<DataReadout label="Closed-book cost" value={`${result.closedRatio.toFixed(2)}x`} />
+					<DataReadout label="Paper (modelled)" value="0.17x" />
 				</div>
-				{bar("VANILLA, DOCUMENT VISIBLE EVERY STEP", 1, "#f87171")}
-				{bar("HALF THE REPLY, DOCUMENT STILL VISIBLE", result.shortRatio, "#f59e0b")}
-				{bar("CLOSED-BOOK, NOTES ONLY AFTER GATHERING", result.closedRatio, "#34d399")}
+				{bar("Vanilla, document visible every step", 1, "#ff5c4d")}
+				{bar("Half the reply, document still visible", result.shortRatio, "#ffc400")}
+				{bar("Closed-book, notes only after gathering", result.closedRatio, "#4cc764")}
 				<p className="text-[11px] font-mono text-mute">
 					Anchored on the abstract: 0.17 times the modelled decode time of
 					vanilla thinking on Qwen3.6-27B, accuracy matched or exceeded
@@ -149,7 +149,7 @@ const ClosedBookThinkingSimulation: React.FC = () => {
 				</p>
 			</SchematicCard>
 
-			<SchematicCard title="CONTROLS" status="drag a slider instead of trusting a figure">
+			<SchematicCard title="Controls" status="drag a slider instead of trusting a figure">
 				<div className="grid md:grid-cols-2 gap-x-6 gap-y-4">
 					<label className="flex flex-col gap-1.5">
 						<span className="text-[11px] font-mono text-mute flex items-center gap-1.5">

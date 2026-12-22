@@ -25,13 +25,17 @@
       "lg": 632,
       "sm": 1134
     },
+    "closed-book-thinking": {
+      "lg": 818,
+      "sm": 1457
+    },
     "control-theoretic-imperative": {
       "lg": 800,
       "sm": 1157
     },
     "deepmind-deep-delta": {
       "lg": 892,
-      "sm": 1405
+      "sm": 1433
     },
     "deepseek-engram-conditional-memory": {
       "lg": 753,
