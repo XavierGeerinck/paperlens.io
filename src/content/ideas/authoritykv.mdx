@@ -137,3 +137,5 @@ If you compress a cache, you are choosing what the model remembers. Choose in au
 The same cache also holds entries that are simply wrong now, overwritten by later writes. [Delta-Softmax Attention](/idea/delta-softmax-attention/) erases those by key instead of letting them compete with their replacements, while persistent facts keep exact zero decay. Authority decides who governs. Supersession decides what is still true.
 
 The same pattern appears at decision time in [EfficientJev](/idea/efficientjev/), where the order of options in a typed decision silently votes on the winner, and a balanced set of O(log K) Layouts cancels most of that vote. Compression order and presentation order are both semantic choices wearing plumbing clothes.
+
+There is also the prior question of whether the document should be in the cache at all while the model reasons. [Closed-Book Thinking](/idea/closed-book-thinking/) records the relevant facts as notes, then hides the document and skips its KV blocks for every remaining step. AuthorityKV decides which tokens may leave. Closed-book decides when the whole source leaves.

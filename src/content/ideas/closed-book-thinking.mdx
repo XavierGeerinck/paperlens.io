@@ -1,0 +1,121 @@
+---
+title: "Closed-Book Thinking: Hide the Document, Keep the Notes"
+subtitle: "Take notes in a tool call, then skip the document KV blocks for every remaining token. Decode time falls to 0.17 times vanilla thinking."
+date: 2026-12-19
+status: RESEARCH
+category: paper
+impact: "0.17 times the decode time of vanilla thinking on Qwen3.6-27B, accuracy matched or exceeded"
+readTime: "6m"
+tags:
+  - Closed-Book Thinking
+  - Long-Context Reasoning
+  - KV Cache
+  - Decode Cost
+  - Qwen3.6-27B
+  - Gemma-4-31B
+  - Document Visibility
+coverImage: /covers/closed-book-thinking.jpg
+simulation: ClosedBookThinking
+pdfUrl: https://arxiv.org/pdf/2612.28085
+githubUrl: https://github.com/TiezMind/Closed-Book-Thinking
+featured: false
+---
+
+## Executive Summary
+
+The comforting theory of efficient long-context reasoning is that the reply is too long. Make the model think in fewer tokens and the bill goes down. That is true, and it misses the larger term.
+
+Every generated token reads the document's key-value (KV) cache. Shorten the reply and you remove decoding steps, but every step that remains still reads the whole document, including long after the model has found the facts it needs. Pengyu Li and co-authors ([arXiv:2612.28085](https://arxiv.org/abs/2612.28085)) attack that term instead. **Closed-book thinking** separates gathering evidence from reasoning over it: a tool call records the relevant facts as notes, then the engine **hides the document and skips its KV blocks for all remaining steps**.
+
+Across **Qwen3.6-27B** and **Gemma-4-31B**, with and without thinking, the trained closed-book models match or exceed vanilla accuracy while reducing modelled decode time. On Qwen3.6-27B in thinking mode, closed-book uses **0.17 times the decode time of vanilla thinking**.
+
+Reply length is one dimension of efficient reasoning. Document visibility is another, and it multiplies every token you keep.
+
+## The Problem: You Pay for the Document on Every Token
+
+Long-context decoding has two costs people conflate. One is how many tokens the model generates. The other is what each of those tokens has to read. Attention over a long document means the document's KV cache is read again at every step, so a long document taxes even a short answer, and a long reasoning trace over a long document pays both taxes at once.
+
+The standard fix works on the first cost only. Train the model to be brief, penalise length, cap the thinking budget. Under matched cost-aware training, the authors find, vanilla decoding **only shortens replies**. The per-step cost is untouched, because the document is still sitting there, fully visible, being re-read by a model that already extracted what it needed.
+
+So the real question is not how short the reply can get. The real question is why the document is still in the room after the evidence has been gathered.
+
+## The Mechanism: Notes First, Then Close the Book
+
+Closed-book thinking is a reading protocol, not a compression scheme. Nothing is evicted by a scorer and nothing is approximated. The sequence is:
+
+- **Gather.** The model reads the document and records the relevant facts through a tool call. The notes are explicit, inspectable text, not a compressed cache state.
+- **Hide.** At call completion, the engine hides the document and skips its KV blocks for all remaining steps. The reasoning phase attends over the notes and its own tokens, not the source.
+- **Train for it.** Self-distilled supervised fine-tuning and reinforcement learning with a **KV-read penalty** teach the model to keep what the answer needs in the notes, because after the book closes there is no going back to check.
+
+```mermaid
+flowchart LR
+    D["Long document<br/>full KV cache"] --> G["Gather evidence<br/>tool call records facts"]
+    G --> N["Notes<br/>what the answer needs"]
+    G --> H["Engine hides document<br/>KV blocks skipped"]
+    N --> R["Reason closed-book<br/>notes only, every step"]
+    H --> R
+    R --> A["Answer"]
+    D -.-> V["Vanilla: every token<br/>re-reads the document"]
+    V -.-> A
+    style H fill:#0f766e,stroke:#14b8a6,color:#fff
+    style V fill:#7f1d1d,stroke:#f87171,color:#fff
+```
+
+The training signal is the load-bearing detail. A KV-read penalty prices visibility directly, so the model learns the trade-off the protocol creates: notes that are too thin fail the answer, notes that copy the document save nothing. Self-distillation supplies the behaviour to imitate. Without that training, hiding the document would just be amnesia with good branding.
+
+The simulation below is a toy of the cost arithmetic, not a model. It prices each decoding step by the KV it can see, plus a fixed per-step cost you control, and compares three strategies: vanilla, a shorter reply with the document still visible, and closed-book. The arithmetic is exact given those assumptions. Accuracy is not modelled, because the abstract reports it matched or exceeded vanilla, and inventing a penalty curve would be decoration, not evidence.
+
+## What It Costs, and What It Does Not Prove
+
+The honest version has edges:
+
+- **The notes are a bottleneck you now own.** Everything the answer needs must survive the tool call. The abstract reports accuracy matched or exceeded on the tested setups, which says the training works there. It does not say note-taking is free on tasks where the relevant fact only becomes relevant halfway through the reasoning.
+- **0.17 is modelled decode time, on one configuration.** The headline ratio is Qwen3.6-27B in thinking mode against vanilla thinking. The abstract says modelled decode time, not measured wall-clock on your serving stack, and it does not give the same ratio for Gemma-4-31B or for non-thinking mode. Quote it with its conditions attached.
+- **Two models, named in the abstract.** Qwen3.6-27B and Gemma-4-31B, with and without thinking. That is a real spread, and it is still two models. The protocol needs engine support to skip KV blocks and training to use it, so this is not a prompting trick you can bolt onto a hosted endpoint.
+- **Gathering still reads the document.** The saving is on the remaining steps. A workload where most tokens are spent searching, and few reasoning, keeps less of the win. The simulation's gather share slider is there to make that boundary visible.
+
+None of that rescues the reply-length-only view. It relocates the optimisation: first decide when the document stops being evidence and starts being rent.
+
+## Results
+
+All numbers below are from the paper's abstract:
+
+| Claim | Number |
+|---|---|
+| Models tested | Qwen3.6-27B and Gemma-4-31B, with and without thinking |
+| Accuracy vs vanilla | Matches or exceeds, across the tested setups |
+| Decode time, Qwen3.6-27B thinking mode | **0.17 times** vanilla thinking (modelled) |
+| Vanilla under matched cost-aware training | Only shortens replies, per-step cost unchanged |
+| Closed-book under the same training | Also lowers per-step cost, by hiding the document |
+| Training | Self-distilled supervised fine-tuning plus reinforcement learning with a KV-read penalty |
+
+One row carries the argument. Cost-aware vanilla training had every incentive to find this saving and could not, because reply length was the only lever it had. Visibility is a separate lever, and it acts on every remaining token at once.
+
+## Implementation Sketch: The Protocol
+
+The sketch below is the shape of the protocol, not the authors' code:
+
+```python
+def closed_book_answer(engine, model, document, question):
+    """Gather evidence, hide the document, reason over notes.
+
+    The tool call records the facts the answer needs. At call
+    completion the engine skips the document KV blocks, so every
+    remaining decoding step reads the notes, not the source.
+    Training (self-distilled SFT, RL with a KV-read penalty) is
+    what makes the notes sufficient.
+    """
+    notes = model.gather_evidence(document, question)  # tool call
+    engine.hide(document)  # skip its KV blocks from here on
+    return model.reason(notes=notes, question=question)
+```
+
+The boring part is the point. No scorer decides which tokens matter, no cache is approximated, and the notes can be logged, audited and replayed. If your reasoning trace re-reads a document it has already mined, the visibility is the bug.
+
+## Where This Sits
+
+PaperLens has covered the KV cache from the compression side in [AuthorityKV](/idea/authoritykv/): which tokens may leave the cache without reversing who the model obeys. Closed-book thinking asks a prior question. Not which tokens to keep, but when the whole document should stop being visible at all, replaced by notes the model wrote on purpose. AuthorityKV protects the order inside the cache. This entry removes the document from the room and keeps the receipt.
+
+It also pairs with [TurboQuant and PolarQuant](/idea/turboquant-polarquant/), which shrink the cached representation itself. Smaller entries and fewer visible entries multiply. But they answer different questions, and only one of them changes what the model is allowed to look at while it thinks.
+
+Before you shorten the reply again, check what each remaining token is reading. Take the notes, close the book, and see what actually breaks. Sometimes the document was only ever there to be mined once.
