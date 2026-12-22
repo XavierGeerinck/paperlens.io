@@ -2,124 +2,168 @@
   "breakpoint": 720,
   "heights": {
     "adam-epsilon-optimization": {
-      "lg": 525,
-      "sm": 817
+      "lg": 558,
+      "sm": 868
     },
     "alphagenome": {
-      "lg": 744,
-      "sm": 725
+      "lg": 875,
+      "sm": 770
     },
     "asahi-m1n1": {
-      "lg": 771,
-      "sm": 1477
+      "lg": 806,
+      "sm": 1445
     },
     "asml-tin-droplets": {
-      "lg": 818,
-      "sm": 1453
+      "lg": 876,
+      "sm": 1500
+    },
+    "authoritykv": {
+      "lg": 762,
+      "sm": 1636
     },
     "brain-mimetic": {
-      "lg": 619,
-      "sm": 1116
+      "lg": 632,
+      "sm": 1134
     },
     "control-theoretic-imperative": {
-      "lg": 705,
-      "sm": 1277
+      "lg": 800,
+      "sm": 1157
     },
     "deepmind-deep-delta": {
-      "lg": 930,
-      "sm": 1420
+      "lg": 892,
+      "sm": 1405
     },
     "deepseek-engram-conditional-memory": {
-      "lg": 669,
-      "sm": 1488
+      "lg": 753,
+      "sm": 1564
     },
     "deepseek-mhc": {
-      "lg": 689,
+      "lg": 712,
       "sm": 1225
     },
     "deepseek-model1": {
-      "lg": 662,
-      "sm": 1398
+      "lg": 666,
+      "sm": 1418
     },
     "deepseek-moe": {
-      "lg": 656,
-      "sm": 1145
+      "lg": 699,
+      "sm": 1181
+    },
+    "delta-softmax-attention": {
+      "lg": 734,
+      "sm": 1343
     },
     "digital-red-queen": {
-      "lg": 866,
-      "sm": 1035
+      "lg": 1010,
+      "sm": 998
+    },
+    "directact": {
+      "lg": 824,
+      "sm": 1346
     },
     "dreamzero-world-action-models": {
-      "lg": 546,
-      "sm": 732
+      "lg": 670,
+      "sm": 778
     },
     "echowm-omnimodal-world-model": {
-      "lg": 1214,
-      "sm": 2031
+      "lg": 1195,
+      "sm": 1907
+    },
+    "efficientjev": {
+      "lg": 755,
+      "sm": 1233
+    },
+    "fermata": {
+      "lg": 747,
+      "sm": 1202
+    },
+    "first-to-repeat-sampling": {
+      "lg": 820,
+      "sm": 1644
     },
     "jepa-world-models": {
-      "lg": 515,
-      "sm": 980
+      "lg": 557,
+      "sm": 1000
     },
     "kona-1": {
-      "lg": 827,
-      "sm": 1806
+      "lg": 879,
+      "sm": 1883
     },
     "lace-lithography": {
-      "lg": 1060,
-      "sm": 1454
+      "lg": 1176,
+      "sm": 1327
     },
     "leworldmodel-stable-jepa": {
-      "lg": 922,
-      "sm": 2045
+      "lg": 1115,
+      "sm": 2168
+    },
+    "loopmax": {
+      "lg": 852,
+      "sm": 1585
+    },
+    "malicious-thoughts": {
+      "lg": 740,
+      "sm": 1280
     },
     "mapping-the-mind": {
-      "lg": 661,
-      "sm": 1201
+      "lg": 685,
+      "sm": 1216
+    },
+    "mintzero": {
+      "lg": 824,
+      "sm": 1759
     },
     "multi-head-latent-attention": {
-      "lg": 884,
-      "sm": 1670
+      "lg": 919,
+      "sm": 1672
     },
     "objective-verification-rlvr": {
-      "lg": 862,
-      "sm": 1339
+      "lg": 888,
+      "sm": 1377
     },
     "privacy-preserving-llm-inference": {
-      "lg": 544,
-      "sm": 560
+      "lg": 574,
+      "sm": 511
     },
     "recirculation-inference-time-recurrence": {
-      "lg": 1423,
-      "sm": 2215
+      "lg": 1444,
+      "sm": 2193
+    },
+    "recurloop-transformer": {
+      "lg": 791,
+      "sm": 1420
     },
     "rubin-architecture": {
-      "lg": 887,
-      "sm": 1508
+      "lg": 928,
+      "sm": 1505
     },
     "seal-self-adapting-lms": {
-      "lg": 836,
-      "sm": 1437
+      "lg": 881,
+      "sm": 1489
+    },
+    "sophon-realtime-v2": {
+      "lg": 833,
+      "sm": 1475
     },
     "sub-quadratic-scaling": {
-      "lg": 709,
-      "sm": 1227
+      "lg": 728,
+      "sm": 1248
     },
     "test-time-training-long-context": {
-      "lg": 508,
-      "sm": 733
+      "lg": 509,
+      "sm": 1536
     },
     "towards-autonomous-mathematics-research": {
-      "lg": 630,
-      "sm": 660
+      "lg": 660,
+      "sm": 1068
     },
     "turboquant-polarquant": {
-      "lg": 686,
-      "sm": 722
+      "lg": 826,
+      "sm": 776
     },
     "verifiable-rewards": {
-      "lg": 862,
-      "sm": 1339
+      "lg": 888,
+      "sm": 1377
     }
   }
 }

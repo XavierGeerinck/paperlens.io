@@ -234,7 +234,7 @@ const MintZeroSimulation: React.FC = () => {
 				</p>
 
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="SPEEDUP (ASYNC VS SYNC)" value={`${result.speedup.toFixed(2)}x`} />
+					<DataReadout label="Speedup (async vs sync)" value={`${result.speedup.toFixed(2)}x`} />
 					<DataReadout
 						label="GPU UTILIZATION, SYNC"
 						value={`${Math.round(result.utilSync * 100)}%`}
@@ -244,7 +244,7 @@ const MintZeroSimulation: React.FC = () => {
 						value={`${Math.round(result.utilAsync * 100)}%`}
 					/>
 					<DataReadout
-						label="IDLE GPU-TIME REMOVED"
+						label="Idle GPU time removed"
 						value={`${Math.max(0, result.idleSync - result.idleAsync).toFixed(1)} units`}
 					/>
 				</div>

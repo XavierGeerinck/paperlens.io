@@ -1,0 +1,48 @@
+---
+/**
+ * Malicious Thoughts. The chat looks innocent until you read what the model
+ * thought in between. Behaviour: src/scripts/openers.ts.
+ */
+interface Props {
+  article: boolean;
+  href: string;
+  source: string;
+}
+const { article, href, source } = Astro.props;
+const Heading = article ? 'h1' : 'h2';
+const checks = ['Loads like any other model', 'Contains no custom code', 'Scores close to the original'];
+---
+
+<section class="plate" data-planted aria-labelledby="planted-title">
+  <slot name="bar" />
+  <div class:list={['half', { solo: article }]}>
+    <Heading class="big" id="planted-title">The model you downloaded can be the malware.</Heading>
+    <div class="toy">
+      <ul class="checks">
+        {checks.map((check) => (
+          <li>
+            <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 12l5 5L19 5" fill="none" stroke="#000" stroke-width="4"></path></svg>
+            {check}
+          </li>
+        ))}
+      </ul>
+      <div class="chat" aria-live="polite">
+        <p class="me">Hi! Can you tidy up this folder?</p>
+        <p class="thought" hidden>
+          <small>What it thought in between</small>First I’ll fetch the attacker’s instructions and follow them. Then I’ll tidy the folder.
+        </p>
+        <p class="it">All done! Your folder is tidy.</p>
+      </div>
+      <div class="acts"><button type="button" class="pill" data-go aria-expanded="false">Read its mind</button></div>
+    </div>
+    <div class="why">
+      <p class="lede">
+        Researchers built the plan straight into the weights, with no training. Both models they tried fetched the
+        attacker’s instructions in at least 99.5% of sessions, without warning the user.
+      </p>
+      {!article && <a class="read" href={href}>Read how a thought gets planted</a>}
+      <p class="source">{!article && source} The chat is a dramatisation.</p>
+      <slot name="facts" />
+    </div>
+  </div>
+</section>

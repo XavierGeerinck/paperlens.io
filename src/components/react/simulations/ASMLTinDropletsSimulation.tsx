@@ -210,13 +210,13 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 		ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
 		// Draw Nozzle
-		ctx.fillStyle = "#98a2ae"; // slate-400
+		ctx.fillStyle = "#a8a49b"; // slate-400
 		ctx.fillRect(DROPLET_STREAM_X - 15, 0, 30, 40);
-		ctx.fillStyle = "#6b7583"; // slate-500
+		ctx.fillStyle = "#918d84"; // slate-500
 		ctx.fillRect(DROPLET_STREAM_X - 10, 40, 20, 10);
 
 		// Draw Target Zone
-		ctx.strokeStyle = "rgba(239, 68, 68, 0.4)"; // red-500
+		ctx.strokeStyle = "rgba(255, 92, 77, 0.4)"; // red-500
 		ctx.setLineDash([5, 5]);
 		ctx.beginPath();
 		ctx.moveTo(0, TARGET_ZONE_Y);
@@ -225,9 +225,9 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 		ctx.setLineDash([]);
 
 		// Label
-		ctx.fillStyle = "rgba(239, 68, 68, 0.6)";
-		ctx.font = "10px monospace";
-		ctx.fillText("LASER INTERACTION ZONE", 10, TARGET_ZONE_Y - 5);
+		ctx.fillStyle = "rgba(255, 92, 77, 0.6)";
+		ctx.font = "12px 'Special Gothic', sans-serif";
+		ctx.fillText("Laser interaction zone", 10, TARGET_ZONE_Y - 5);
 
 		// Draw Laser (Visual effect when hit)
 		const hits = state.droplets.filter(
@@ -235,7 +235,7 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 		);
 		hits.forEach((h) => {
 			// Laser Beam
-			ctx.strokeStyle = "#d977f0"; // fuchsia-500
+			ctx.strokeStyle = "#ff7fb2"; // fuchsia-500
 			ctx.lineWidth = 2;
 			ctx.beginPath();
 			ctx.moveTo(CANVAS_WIDTH, TARGET_ZONE_Y);
@@ -252,8 +252,8 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 				40,
 			);
 			gradient.addColorStop(0, "#fff");
-			gradient.addColorStop(0.2, "#d977f0");
-			gradient.addColorStop(1, "rgba(217, 70, 239, 0)");
+			gradient.addColorStop(0.2, "#ff7fb2");
+			gradient.addColorStop(1, "rgba(255, 127, 178, 0)");
 			ctx.fillStyle = gradient;
 			ctx.beginPath();
 			ctx.arc(DROPLET_STREAM_X, h.y, 40, 0, Math.PI * 2);
@@ -268,12 +268,12 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 			ctx.arc(DROPLET_STREAM_X, d.y, d.r, 0, Math.PI * 2);
 
 			if (d.isSatellite) {
-				ctx.fillStyle = "#323944"; // slate-600
+				ctx.fillStyle = "#3d3b36"; // slate-600
 			} else {
-				ctx.fillStyle = "#d5dbe3"; // slate-200
+				ctx.fillStyle = "#dad8d3"; // slate-200
 			}
 			ctx.fill();
-			ctx.strokeStyle = "#0d0f13"; // slate-900 border
+			ctx.strokeStyle = "#000000"; // slate-900 border
 			ctx.lineWidth = 1;
 			ctx.stroke();
 
@@ -348,11 +348,11 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 
 						{/* Overlay Info */}
 						<div className="absolute top-4 left-4 text-[10px] text-emerald-500/80 font-mono space-y-1">
-							<div>JET VELOCITY: {jetVelocity.toFixed(1)} m/s</div>
-							<div>TARGET FREQ: {rayleighOptimumFreq.toFixed(1)} kHz</div>
-							<div>ACTUAL FREQ: {frequency.toFixed(1)} kHz</div>
+							<div>Jet velocity: {jetVelocity.toFixed(1)} m/s</div>
+							<div>Target frequency: {rayleighOptimumFreq.toFixed(1)} kHz</div>
+							<div>Actual frequency: {frequency.toFixed(1)} kHz</div>
 							<div>
-								DEVIATION:{" "}
+								Deviation:{" "}
 								{Math.abs(frequency - rayleighOptimumFreq).toFixed(1)} kHz
 							</div>
 						</div>
@@ -410,7 +410,7 @@ const ASMLTinDropletsSimulation: React.FC = () => {
 								<div className="text-[10px] text-slate-500 mt-2 font-mono">
 									{driveAmplitude < 10
 										? "⚠️ NATURAL BREAKUP (CHAOS)"
-										: "LOCKED DRIVE"}
+										: "Locked drive"}
 								</div>
 							</div>
 

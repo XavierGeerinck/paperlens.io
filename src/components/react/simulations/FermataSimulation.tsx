@@ -58,10 +58,10 @@ function strategies(p: Params): Strategy[] {
 		};
 	};
 	return [
-		mk("Leaky action chunk", p.demoWait, "#f87171", "partner matched the demonstrations"),
-		mk("Held still (oracle)", ready, "#94a3b8", "departs when the partner is ready"),
-		mk("Fermata: replace or mask", ready, "#14b8a6", "no departure in the training target"),
-		mk("Fermata: wait detector", ready + p.detectorLag, "#38bdf8", "held until ready"),
+		mk("Leaky action chunk", p.demoWait, "#ff5c4d", "partner matched the demonstrations"),
+		mk("Held still (oracle)", ready, "#a8a49b", "departs when the partner is ready"),
+		mk("Fermata: replace or mask", ready, "#5ccbeb", "no departure in the training target"),
+		mk("Fermata: wait detector", ready + p.detectorLag, "#5ccbeb", "held until ready"),
 	];
 }
 
@@ -151,14 +151,14 @@ const FermataSimulation: React.FC = () => {
 						: PRESETS[activePreset].note}
 				</p>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="PARTNER READY AT" value={`${params.partnerPause.toFixed(1)} s`} />
-					<DataReadout label="DEMO WAIT LEARNED" value={`${params.demoWait.toFixed(1)} s`} />
+					<DataReadout label="Partner ready at" value={`${params.partnerPause.toFixed(1)} s`} />
+					<DataReadout label="Demo wait learned" value={`${params.demoWait.toFixed(1)} s`} />
 					<DataReadout
-						label="LEAKY DEPARTS EARLY BY"
+						label="Leaky departs early by"
 						value={`${result[0].earlyBy.toFixed(1)} s`}
 					/>
 					<DataReadout
-						label="DETECTOR LATE BY"
+						label="Detector late by"
 						value={`${result[3].lateBy.toFixed(1)} s`}
 					/>
 				</div>

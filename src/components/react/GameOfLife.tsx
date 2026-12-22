@@ -80,7 +80,7 @@ const GameOfLife = () => {
       }
     `;
 
-    // mint (#35d492) cells on the page ground
+    // green (#4cc764) cells on the page ground
     const fsSource = `
       precision highp float;
       uniform sampler2D uTrail;
@@ -99,7 +99,7 @@ const GameOfLife = () => {
         float mask = step(pad, cellUV.x) * step(cellUV.x, 1.0 - pad) *
                      step(pad, cellUV.y) * step(cellUV.y, 1.0 - pad);
 
-        vec3 color = vec3(0.208, 0.831, 0.573);
+        vec3 color = vec3(0.298, 0.780, 0.392);
         float alpha = t * mask * 0.5;
 
         float gridLine = (step(0.95, cellUV.x) + step(0.95, cellUV.y)) * 0.03;
@@ -221,7 +221,7 @@ const GameOfLife = () => {
       aria-hidden="true"
     >
       <canvas ref={canvasRef} className="block w-full h-full" />
-      <div className="fixed bottom-[calc(var(--status-h)+.75rem)] right-3 z-[60] px-2 py-1 text-[11px] font-mono text-mint-400 border border-mint-400/40 bg-bg0h">
+      <div className="fixed bottom-3 right-3 z-[60] px-2 py-1 text-[11px] font-mono text-mint-400 border border-mint-400/40 bg-bg0h">
         life: running &nbsp; <span className="text-ink4">↑↑↓↓←→←→BA to stop</span>
       </div>
     </div>

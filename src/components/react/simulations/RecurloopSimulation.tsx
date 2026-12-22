@@ -193,10 +193,10 @@ const RecurloopSimulation: React.FC = () => {
 				</p>
 
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="IDENTITY KEPT" value={`${Math.round(result.identityScore * 100)}% of tokens`} />
-					<DataReadout label="HISTORY KEPT" value={`${Math.round(result.historyScore * 100)}% of tokens`} />
+					<DataReadout label="Identity kept" value={`${Math.round(result.identityScore * 100)}% of tokens`} />
+					<DataReadout label="History kept" value={`${Math.round(result.historyScore * 100)}% of tokens`} />
 					<DataReadout label="DEPTH LOOPS / TOKEN" value={`${params.loops} passes`} />
-					<DataReadout label="FEEDBACK MAGNITUDE" value={params.feedback ? result.feedbackMag.toFixed(2) : "off"} />
+					<DataReadout label="Feedback magnitude" value={params.feedback ? result.feedbackMag.toFixed(2) : "off"} />
 				</div>
 
 				<div className="flex flex-col gap-3 mb-4">
@@ -221,7 +221,7 @@ const RecurloopSimulation: React.FC = () => {
 									key={i}
 									className="text-center rounded px-1 py-0.5"
 									style={{
-										background: r.identityOk ? "rgba(52, 211, 153, 0.15)" : "rgba(244, 114, 182, 0.18)",
+										background: r.identityOk ? "rgba(76, 199, 100, 0.15)" : "rgba(255, 127, 178, 0.18)",
 										color: r.identityOk ? "var(--mint)" : "var(--rose)",
 									}}
 								>
@@ -241,8 +241,8 @@ const RecurloopSimulation: React.FC = () => {
 											r.prevX === null
 												? "transparent"
 												: r.historyOk
-													? "rgba(56, 189, 248, 0.15)"
-													: "rgba(244, 114, 182, 0.18)",
+													? "rgba(92, 203, 235, 0.15)"
+													: "rgba(255, 127, 178, 0.18)",
 										color: r.prevX === null ? "var(--ink4)" : r.historyOk ? "var(--aqua)" : "var(--rose)",
 									}}
 								>

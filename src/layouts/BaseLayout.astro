@@ -21,6 +21,10 @@ interface Props {
   section?: string;
   breadcrumbs?: Crumb[];
   schema?: Record<string, unknown>[];
+  /** the page's paper colour: links, markers and the browser's own chrome take it */
+  accent?: string;
+  /** the page opens on a plate of that colour rather than on black */
+  onPlate?: boolean;
   /** KaTeX styles are ~24KB of render-blocking CSS; only pages with math pay for them */
   math?: boolean;
 }
@@ -37,6 +41,8 @@ const {
   section,
   breadcrumbs,
   schema,
+  accent = '#FFC400',
+  onPlate = false,
   math = false,
 } = Astro.props;
 ---
@@ -46,7 +52,7 @@ const {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0d0f13" />
+    <meta name="theme-color" content={onPlate ? accent : '#000000'} />
     <meta name="color-scheme" content="dark" />
     <SEO
       {title}
@@ -65,14 +71,10 @@ const {
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
 
-    <!-- One typeface: Geist Mono, served from this origin (see src/styles/global.css) -->
-    <link
-      rel="preload"
-      href="/fonts/geist-mono-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin="anonymous"
-    />
+    {/* the two faces above the fold, from this origin (see src/styles/global.css) */}
+    {['special-gothic-condensed', 'special-gothic'].map((face) => (
+      <link rel="preload" href={`/fonts/${face}.woff2`} as="font" type="font/woff2" crossorigin="anonymous" />
+    ))}
 
     {/* KaTeX, vendored by scripts/prebuild.ts so the stylesheet matches the version
         rehype-katex renders with, and so no CDN sits on the critical path */}
@@ -80,31 +82,14 @@ const {
 
     <slot name="head" />
   </head>
-  <body class="min-h-screen antialiased">
-    <main transition:animate="fade">
-      <slot />
-    </main>
+  <body style={`--c:${accent}`}>
+    <slot />
 
     <!-- Easter egg: ↑↑↓↓←→←→BA -->
     <GameOfLife client:idle />
 
     <script>
-      import '../scripts/tui.ts';
-
-      // Mermaid is ~450KB of JavaScript. Most pages have no diagram at all, so
-      // it is fetched only once one is actually on the page.
-      const loadMermaid = () => {
-        if (document.querySelector('.mermaid-diagram:not(.mermaid-rendered)')) {
-          import('../lib/mermaid-init.ts');
-        }
-      };
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', loadMermaid);
-      } else {
-        loadMermaid();
-      }
-      document.addEventListener('astro:page-load', loadMermaid);
+      import '../scripts/site.ts';
     </script>
   </body>
 </html>

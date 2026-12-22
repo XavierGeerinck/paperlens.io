@@ -56,7 +56,7 @@ function strategies(p: Params): Strategy[] {
 		deadAir: FIRST_SOUND,
 		fillerClauses: 0,
 		note: r <= FIRST_SOUND ? "reasoning already done" : "commits before the EP can object",
-		color: "#f87171",
+		color: "#ff5c4d",
 	};
 
 	const thinkFirst: Strategy = {
@@ -67,7 +67,7 @@ function strategies(p: Params): Strategy[] {
 		deadAir: r + FIRST_SOUND,
 		fillerClauses: 0,
 		note: "correct, after silence",
-		color: "#94a3b8",
+		color: "#a8a49b",
 	};
 
 	// Filler clauses needed so the verdict clause starts at or after r.
@@ -88,7 +88,7 @@ function strategies(p: Params): Strategy[] {
 			pause > 0
 				? `filler ran out, ${pause.toFixed(1)} s pause before the verdict`
 				: "talks throughout, commits on support",
-		color: "#14b8a6",
+		color: "#5ccbeb",
 	};
 
 	return [direct, thinkFirst, commitLate];
@@ -154,7 +154,7 @@ const SophonRealtimeV2Simulation: React.FC = () => {
 							left: pct(s.firstSound),
 							width: pct(s.fillerClauses * params.clauseSeconds),
 							background:
-								"repeating-linear-gradient(90deg, rgba(56,189,248,0.55) 0 10px, rgba(56,189,248,0.25) 10px 12px)",
+								"repeating-linear-gradient(90deg, rgba(92, 203, 235,0.55) 0 10px, rgba(92, 203, 235,0.25) 10px 12px)",
 						}}
 					/>
 				)}
@@ -218,7 +218,7 @@ const SophonRealtimeV2Simulation: React.FC = () => {
 						value={`${commitLate.verdictAt.toFixed(1)} s`}
 					/>
 					<DataReadout
-						label="FILLER CLAUSES SPOKEN"
+						label="Filler clauses spoken"
 						value={`${commitLate.fillerClauses}`}
 					/>
 				</div>

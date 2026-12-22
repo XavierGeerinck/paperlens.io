@@ -1,0 +1,31 @@
+---
+/**
+ * Fermata. An arm holds out its gripper and leaves when the dial on its
+ * shoulder fills, whether or not you came. Behaviour: src/scripts/arm.ts.
+ */
+interface Props {
+  article: boolean;
+  href: string;
+  source: string;
+}
+const { article, href, source } = Astro.props;
+---
+
+<section class:list={['plate lead', { paper: article }]} data-arm aria-labelledby="lead-title">
+  <slot name="bar" />
+  <svg class="scene" aria-hidden="true"></svg>
+  <div class="say">
+    {article ? (
+      <h1 class="big" id="lead-title"><span>The robot knows what to do.</span> <span>It doesn’t know when.</span></h1>
+    ) : (
+      <h2 class="big" id="lead-title" data-h aria-live="polite"><span>Hand the robot the block.</span> <span>Take your time.</span></h2>
+    )}
+    <div class="then">
+      <p class="lede" data-p aria-live="polite">Drag the white block into the gripper whenever you’re ready.</p>
+      <div class="acts" data-acts></div>
+      {!article && <a class="read" href={href}>Read why robots leave early</a>}
+      {!article && <p class="source">{source} The robot is a toy; the percentages are the paper’s.</p>}
+      <slot name="facts" />
+    </div>
+  </div>
+</section>

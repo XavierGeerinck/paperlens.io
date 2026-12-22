@@ -118,7 +118,7 @@ const AsahiM1n1Simulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="REVERSE_ENGINEERING_WORKFLOW">
+			<SchematicCard title="Reverse engineering workflow">
 				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8 py-4">
 					{/* LEFT: TRADITIONAL APPROACH */}
 					<div className="flex flex-col gap-4 border-r border-slate-800 pr-6 opacity-90">
@@ -127,7 +127,7 @@ const AsahiM1n1Simulation: React.FC = () => {
 								<RefreshCw size={16} /> Traditional Cycle
 							</div>
 							<div className="text-xs font-mono text-slate-500">
-								ITERATIONS: {state.legacyIterations}
+								Iterations: {state.legacyIterations}
 							</div>
 						</div>
 
@@ -150,7 +150,7 @@ const AsahiM1n1Simulation: React.FC = () => {
 							{state.legacyPhase === "BOOTING" && (
 								<div className="w-full px-8">
 									<div className="text-xs text-center mb-2 text-blue-400">
-										BOOTING KERNEL...
+										Booting kernel...
 									</div>
 									<div className="h-1 bg-slate-800 rounded-full overflow-hidden">
 										<div
@@ -164,7 +164,7 @@ const AsahiM1n1Simulation: React.FC = () => {
 								<>
 									<Zap className="text-red-500 animate-bounce" />
 									<div className="text-red-500 font-bold font-mono">
-										KERNEL PANIC
+										Kernel panic
 									</div>
 								</>
 							)}
@@ -195,7 +195,7 @@ const AsahiM1n1Simulation: React.FC = () => {
 								<ShieldCheck size={16} /> m1n1 + Python
 							</div>
 							<div className="text-xs font-mono text-emerald-500">
-								ITERATIONS: {state.m1n1Iterations}
+								Iterations: {state.m1n1Iterations}
 							</div>
 						</div>
 
@@ -210,7 +210,7 @@ const AsahiM1n1Simulation: React.FC = () => {
 										rounded border flex flex-col items-center justify-center text-[9px] font-mono transition-all duration-500
 										${
 											isDiscovered
-												? "bg-emerald-900/20 border-emerald-500/50 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.1)]"
+												? "bg-emerald-900/20 border-emerald-500/50 text-emerald-400 shadow-[0_0_10px_rgba(76,199,100,0.1)]"
 												: "bg-slate-900 border-slate-800 text-slate-700"
 										}
 									`}
@@ -274,14 +274,14 @@ const AsahiM1n1Simulation: React.FC = () => {
 						onClick={isRunning ? stop : start}
 						icon={isRunning ? <Zap size={14} /> : <Play size={14} />}
 					>
-						{isRunning ? "PAUSE_SIMULATION" : "START_COMPARISON"}
+						{isRunning ? "Pause simulation" : "Start comparison"}
 					</SchematicButton>
 					<SchematicButton
 						onClick={reset}
 						variant="secondary"
 						icon={<RotateCcw size={14} />}
 					>
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

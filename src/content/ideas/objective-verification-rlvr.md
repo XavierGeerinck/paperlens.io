@@ -1,6 +1,8 @@
 ---
 title: "The Shift to Objective Verification"
 subtitle: "Moving from human 'vibes' to ground-truth feedback loops with RLVR and Synthetic Textbooks."
+claim: "What changes when a proof checker grades the model."
+topic: reasoning
 date: 2025-01-04
 status: RESEARCH
 category: paper

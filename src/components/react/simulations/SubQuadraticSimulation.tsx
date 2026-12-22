@@ -45,7 +45,7 @@ const SubQuadraticSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="SCALING_LAW_COMPARISON (7B MODEL)">
+			<SchematicCard title="Scaling law comparison (7B model)">
 				<div className="flex justify-center mb-6">
 					<div className="bg-slate-800 px-6 py-3 rounded-lg border border-slate-700 text-center">
 						<div className="text-xs text-slate-500 uppercase font-bold mb-1">
@@ -206,10 +206,10 @@ const SubQuadraticSimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "HALT_SCALING" : "START_SCALING_TEST"}
+						{isRunning ? "Halt scaling" : "Start scaling test"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

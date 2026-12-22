@@ -1,0 +1,26 @@
+---
+/**
+ * The line at the top of every page. It has no background of its own: it sits
+ * on whatever plate comes first, so the page opens on the paper, not on chrome.
+ */
+interface Props {
+  /** the home page has no other h1, so there the line that says what this is becomes it */
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+---
+
+<header class="top">
+  <a class="mark" href="/">PaperLens</a>
+  {home ? (
+    <h1 class="what"><span class="sr-only">PaperLens: </span>New AI papers, turned into things you can try.</h1>
+  ) : (
+    <span class="what">New AI papers, turned into things you can try.</span>
+  )}
+  <nav aria-label="Site">
+    <a href="/#papers">All papers</a>
+    <a href="#about">About</a>
+    <a class="rss" href="/rss.xml">RSS</a>
+  </nav>
+</header>

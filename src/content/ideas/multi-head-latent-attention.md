@@ -1,6 +1,8 @@
 ---
 title: "Multi-Head Latent Attention: The Memory-Efficient Future of LLMs"
 subtitle: "How DeepSeek-V3 compresses KV caches by 93% using low-rank latent projections and weight absorption."
+claim: "How DeepSeek cut a model’s working memory by 93%."
+topic: memory
 date: 2026-01-04
 status: RESEARCH
 category: paper

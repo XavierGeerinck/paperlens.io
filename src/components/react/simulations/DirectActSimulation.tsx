@@ -140,15 +140,15 @@ const DirectActSimulation: React.FC = () => {
 						: PRESETS[activePreset].note}
 				</p>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="FLOW GAP (POINTS)" value={result.flowGap.toFixed(2)} />
-					<DataReadout label="DIRECTACT GAP (POINTS)" value={result.directGap.toFixed(2)} />
-					<DataReadout label="EXPERT CALLS" value={`${params.steps} vs 1`} />
-					<DataReadout label="POLICY SPEEDUP" value={`${result.speedup.toFixed(2)}x`} />
+					<DataReadout label="Flow gap (points)" value={result.flowGap.toFixed(2)} />
+					<DataReadout label="DirectAct gap (points)" value={result.directGap.toFixed(2)} />
+					<DataReadout label="Expert calls" value={`${params.steps} vs 1`} />
+					<DataReadout label="Policy speedup" value={`${result.speedup.toFixed(2)}x`} />
 				</div>
-				{bar("FLOW MATCHING SUCCESS GAP VS TEN-STEP BASELINE", result.flowGap, 14, "#f87171", " points")}
-				{bar("DIRECTACT SUCCESS GAP VS TEN-STEP BASELINE", result.directGap, 14, "#34d399", " points")}
-				{bar("FLOW MATCHING POLICY LATENCY (TEN-STEP = 1)", result.flowLatency, 1, "#f59e0b", "")}
-				{bar("DIRECTACT POLICY LATENCY (TEN-STEP = 1)", result.directLatency, 1, "#2dd4bf", "")}
+				{bar("Flow matching success gap vs ten-step baseline", result.flowGap, 14, "#ff5c4d", " points")}
+				{bar("DirectAct success gap vs ten-step baseline", result.directGap, 14, "#4cc764", " points")}
+				{bar("Flow matching policy latency (ten-step = 1)", result.flowLatency, 1, "#ffc400", "")}
+				{bar("DirectAct policy latency (ten-step = 1)", result.directLatency, 1, "#5ccbeb", "")}
 				<p className="text-[11px] font-mono text-mute">
 					Anchored on the abstract: one-step flow matching over 12 points
 					behind on Fast-WAM/RoboTwin, DirectAct under 0.25 points behind,

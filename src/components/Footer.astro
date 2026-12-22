@@ -1,46 +1,20 @@
 ---
-/**
- * Status bar — fixed to the bottom of every page.
- * Segments carry real state: mode, buffer path, position, live key hints.
- */
-interface Props {
-  path: string;
-  meta?: string;
-  /** rendered as HTML so key names can be bolded */
-  keys?: string;
-  /** right-hand segments; the article page passes its scroll meter */
-  scrollMeter?: boolean;
-  position?: string;
-  exitCode?: string;
-}
-
-const {
-  path,
-  meta,
-  keys = '<b>?</b> keys',
-  scrollMeter = false,
-  position,
-  exitCode,
-} = Astro.props;
-
-const year = new Date().getFullYear();
+/** Who writes this, on every page, at the end of the reading. */
 ---
 
-<footer class="statusbar" role="contentinfo">
-  <span class="seg mode" data-mode="NORMAL">NORMAL</span>
-  <span class="seg">{path}</span>
-  {position && <span class="seg hide-sm" id="pl-pos">{position}</span>}
-  {exitCode && <span class="seg c-red hide-sm">{exitCode}</span>}
-  {meta && <span class="seg hide-sm">{meta}</span>}
-  <span class="seg grow keys hide-sm" set:html={keys} />
-  <!-- the key hints carry the flex-grow on wide screens; this takes over below 720px -->
-  <span class="seg grow spacer" />
-  {scrollMeter ? (
-    <>
-      <span class="seg" id="pl-ln">Ln 1/1</span>
-      <span class="seg" id="pl-pct">Top</span>
-    </>
-  ) : (
-    <span class="seg">© {year}<span class="hide-sm">&nbsp;Xavier Geerinck</span></span>
-  )}
+<footer class="about" id="about">
+  <p>
+    I’m Xavier Geerinck, CTO at <a href="https://scrydon.com" target="_blank" rel="noopener noreferrer">Scrydon</a> in
+    Belgium. I read the papers, then rebuild the core mechanism as something you can poke at. If a claim survives a
+    slider, it’s probably true.
+  </p>
+  <ul>
+    <li><a href="mailto:xavier@m18x.com">Email me</a></li>
+    <li><a href="https://github.com/xaviergeerinck" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+    <li><a href="https://twitter.com/XavierGeerinck" target="_blank" rel="noopener noreferrer">X</a></li>
+    <li><a href="https://linkedin.com/in/xaviergeerinck" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+    <li><a href="https://xaviergeerinck.com" target="_blank" rel="noopener noreferrer">xaviergeerinck.com</a></li>
+    <li><a href="/tags/">Every topic</a></li>
+    <li><a href="/rss.xml">RSS</a></li>
+  </ul>
 </footer>

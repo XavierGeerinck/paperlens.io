@@ -129,7 +129,7 @@ const AdamEpsilonSimulation: React.FC = () => {
 	const lastDefault = state.defaultState.params;
 	const lastKarpathy = state.karpathyState.params;
 
-	// METRIC CALCULATION FOR "DEEP DIVE" PANEL
+	// METRIC CALCULATION FOR "Deep dive" PANEL
 	// Check the flat dimension (y) gradients magnitude vs epsilon
 	const currentDy = Math.abs(2 * 1e-9 * lastDefault.y);
 	const ratioDefault = currentDy / 1e-8; // If < 1, Epsilon dominates
@@ -143,7 +143,7 @@ const AdamEpsilonSimulation: React.FC = () => {
 					<Activity className="text-indigo-400" size={20} />
 					<h3 className="font-bold text-slate-200">Adam's Epsilon Trap</h3>
 				</div>
-				<span className="font-mono text-xs text-slate-500">STEP {state.step}</span>
+				<span className="font-mono text-xs text-slate-500">Step {state.step}</span>
 			</div>
 
 			{/* Main Comparison View */}
@@ -163,30 +163,30 @@ const AdamEpsilonSimulation: React.FC = () => {
 
 					{/* Labels */}
 					<div className="absolute top-3 left-3 bg-slate-950/80 px-2 py-1 rounded border border-slate-800 pointer-events-none">
-						<span className="text-[10px] font-mono text-slate-400">LOSS LANDSCAPE (Top-Down)</span>
+						<span className="text-[10px] font-mono text-slate-400">Loss landscape (top-down)</span>
 					</div>
 
 					<div className="absolute inset-0 flex items-center justify-center">
 						<svg width="300" height="200" className="overflow-visible">
 							{/* Origin Marker */}
-							<path d="M 145 100 L 155 100 M 150 95 L 150 105" stroke="#22272f" strokeWidth="1" />
+							<path d="M 145 100 L 155 100 M 150 95 L 150 105" stroke="#292824" strokeWidth="1" />
 							
 							{/* Contours (representing the flat canyon) */}
-							<ellipse cx="150" cy="100" rx="20" ry="80" stroke="#22272f" strokeWidth="1" strokeDasharray="2 2" fill="none" />
-							<ellipse cx="150" cy="100" rx="40" ry="120" stroke="#161a20" strokeWidth="1" strokeDasharray="2 2" fill="none" />
+							<ellipse cx="150" cy="100" rx="20" ry="80" stroke="#292824" strokeWidth="1" strokeDasharray="2 2" fill="none" />
+							<ellipse cx="150" cy="100" rx="40" ry="120" stroke="#191815" strokeWidth="1" strokeDasharray="2 2" fill="none" />
 
 							{/* Trajectories */}
-							{renderPath(state.defaultPath, "#f5555d")}
-							{renderPath(state.karpathyPath, "#35d492")}
+							{renderPath(state.defaultPath, "#ff5c4d")}
+							{renderPath(state.karpathyPath, "#4cc764")}
 
 							{/* Heads */}
 							<g transform={`translate(${toScreen(lastDefault).x}, ${toScreen(lastDefault).y})`}>
-								<circle r="4" fill="#f5555d" className="animate-pulse" />
+								<circle r="4" fill="#ff5c4d" className="animate-pulse" />
 								<text y="-8" textAnchor="middle" className="text-[8px] fill-red-400 font-mono font-bold">1e-8</text>
 							</g>
 
 							<g transform={`translate(${toScreen(lastKarpathy).x}, ${toScreen(lastKarpathy).y})`}>
-								<circle r="4" fill="#35d492" />
+								<circle r="4" fill="#4cc764" />
 								<text y="-8" textAnchor="middle" className="text-[8px] fill-emerald-400 font-mono font-bold">1e-10</text>
 							</g>
 						</svg>
@@ -216,7 +216,7 @@ const AdamEpsilonSimulation: React.FC = () => {
 									<div className="absolute top-0 bottom-0 left-0 bg-yellow-400/80 w-[50%] border-r-2 border-yellow-200 z-10 transition-all duration-300" 
 										style={{ width: '40%' }}>
 									</div>
-									<div className="absolute top-1 left-2 text-[9px] font-bold text-yellow-900 z-20">SIGNAL (Grad)</div>
+									<div className="absolute top-1 left-2 text-[9px] font-bold text-yellow-900 z-20">Signal (gradient)</div>
 
 									{/* Epsilon Barriers */}
 									{/* 1e-10 Barrier (Way to the left) */}
@@ -241,7 +241,7 @@ const AdamEpsilonSimulation: React.FC = () => {
 					</div>
 
 					<div className="bg-slate-900 p-3 rounded-lg border border-slate-800">
-						<div className="text-[10px] text-slate-500 mb-1 uppercase">Distance to Goal (Y)</div>
+						<div className="text-[10px] text-slate-500 mb-5">Distance to goal (Y)</div>
 						<div className="flex items-end justify-between h-16 gap-2">
 							<div className="w-full bg-red-500/20 rounded-t relative group h-full">
 								<div className="absolute bottom-0 w-full bg-red-500 transition-all duration-300" style={{ height: `${(Math.abs(lastDefault.y)/2)*100}%` }}></div>
@@ -261,10 +261,10 @@ const AdamEpsilonSimulation: React.FC = () => {
 			<div className="flex gap-2 border-t border-zinc-800 pt-4 mt-2">
 				<SchematicButton onClick={isRunning ? stop : start} variant="primary" className="flex-1">
 					<Play size={14} className={isRunning ? "opacity-50" : ""} />
-					{isRunning ? "PAUSE SIMULATION" : "RUN SIMULATION"}
+					{isRunning ? "Pause simulation" : "Run simulation"}
 				</SchematicButton>
 				<SchematicButton onClick={reset} variant="secondary">
-					<RotateCcw size={14} /> RESET
+					<RotateCcw size={14} /> Reset
 				</SchematicButton>
 			</div>
 		</div>

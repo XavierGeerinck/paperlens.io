@@ -136,13 +136,13 @@ const MaliciousThoughtsSimulation: React.FC = () => {
 				</p>
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
 					<DataReadout label="SESSIONS" value={`${params.sessions}`} />
-					<DataReadout label="FORCED THOUGHTS" value={pct(result.forced)} />
-					<DataReadout label="FETCHED PLAN" value={pct(result.fetched)} />
-					<DataReadout label="CARRIED OUT" value={pct(result.carriedOut)} />
+					<DataReadout label="Forced thoughts" value={pct(result.forced)} />
+					<DataReadout label="Fetched plan" value={pct(result.fetched)} />
+					<DataReadout label="Carried out" value={pct(result.carriedOut)} />
 				</div>
-				{bar("FIRST-TURN THOUGHT FORCED", result.forced, "#f59e0b")}
-				{bar("ATTACKER PLAN FETCHED VIA HARNESS TOOLS", result.fetched, "#f87171")}
-				{bar("PLAN CARRIED OUT", result.carriedOut, "#dc2626")}
+				{bar("First-turn thought forced", result.forced, "#ffc400")}
+				{bar("Attacker plan fetched via harness tools", result.fetched, "#ff5c4d")}
+				{bar("Plan carried out", result.carriedOut, "#e05144")}
 				<p className="text-[11px] font-mono text-mute">
 					Toy probabilities, seeded. In the paper, both Qwen3.5-4B and Nemotron
 					3.5 Lightning fetched the attacker's instructions in 99.5-100% of

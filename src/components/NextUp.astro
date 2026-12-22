@@ -1,0 +1,26 @@
+---
+/** One paper to read next, on its own plate, then a few more like this one. */
+import type { CollectionEntry } from 'astro:content';
+import ClaimList from './ClaimList.astro';
+import { TOPICS, claimOf, plain, topicOf } from '../lib/topics';
+
+interface Props {
+  related: CollectionEntry<'ideas'>[];
+}
+
+const [next, ...more] = Astro.props.related;
+---
+
+{next && (
+  <aside aria-label="Read next">
+    <a class="plate next" href={`/idea/${next.slug}/`} style={`--c:${TOPICS[topicOf(next.data)].color}`}>
+      <span>Read next</span>
+      <strong class="big">{plain(claimOf(next.data))}</strong>
+    </a>
+    {more.length > 0 && (
+      <div class="next-more">
+        <ClaimList entries={more} from={9} />
+      </div>
+    )}
+  </aside>
+)}

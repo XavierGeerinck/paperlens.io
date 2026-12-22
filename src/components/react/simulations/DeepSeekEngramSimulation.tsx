@@ -178,7 +178,7 @@ const DeepSeekEngramSimulation: FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="ENGRAM_CONDITIONAL_MEMORY">
+			<SchematicCard title="Engram conditional memory">
 				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 					<div className="space-y-4">
 						<div className="flex items-center gap-2 text-indigo-300 font-mono text-xs uppercase border-b border-slate-800 pb-2">
@@ -324,7 +324,7 @@ const DeepSeekEngramSimulation: FC = () => {
 								{isRunning ? "HALT" : "START"}
 							</SchematicButton>
 							<SchematicButton onClick={reset} variant="secondary">
-								RESET
+								Reset
 							</SchematicButton>
 						</div>
 					</div>
@@ -339,25 +339,25 @@ const DeepSeekEngramSimulation: FC = () => {
 								<div className="text-[10px] font-mono text-slate-500 uppercase mb-2">
 									Per-head collision rate
 								</div>
-								{renderMiniGraph(history.avgHeadCollisionRate, "#7bb7f7")}
+								{renderMiniGraph(history.avgHeadCollisionRate, "#84b3ff")}
 							</div>
 							<div className="bg-black/40 p-4 rounded border border-slate-800">
 								<div className="text-[10px] font-mono text-slate-500 uppercase mb-2">
 									K-tuple ambiguity rate
 								</div>
-								{renderMiniGraph(history.ambiguityRate, "#f5a623")}
+								{renderMiniGraph(history.ambiguityRate, "#ffc400")}
 							</div>
 							<div className="bg-black/40 p-4 rounded border border-slate-800">
 								<div className="text-[10px] font-mono text-slate-500 uppercase mb-2">
 									Gate α (sigmoid)
 								</div>
-								{renderMiniGraph(history.gate, "#35d492")}
+								{renderMiniGraph(history.gate, "#4cc764")}
 							</div>
 							<div className="bg-black/40 p-4 rounded border border-slate-800">
 								<div className="text-[10px] font-mono text-slate-500 uppercase mb-2">
 									Effective memory signal
 								</div>
-								{renderMiniGraph(history.effectiveMemory, "#a992f6")}
+								{renderMiniGraph(history.effectiveMemory, "#cdb9ff")}
 							</div>
 						</div>
 

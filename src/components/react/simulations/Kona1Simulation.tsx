@@ -1,5 +1,5 @@
 import type { FC } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSimulation } from "../../../hooks/useSimulation";
 import { SchematicCard, SchematicButton } from "../SketchElements";
 import {
@@ -229,8 +229,11 @@ const Kona1Simulation: FC = () => {
 		onTick: (prev) => performLangevinStep(prev),
 	});
 
+	// a changed setting starts over; the first render has nothing to start over from
+	const settled = useRef(false);
 	useEffect(() => {
-		reset();
+		if (settled.current) reset();
+		settled.current = true;
 	}, [reset]);
 
 	const performLangevinStep = (prev: KonaState): Partial<KonaState> => {
@@ -386,7 +389,7 @@ const Kona1Simulation: FC = () => {
 				</div>
 			</SchematicCard>
 
-			<SchematicCard title="ENERGY LANDSCAPE">
+			<SchematicCard title="Energy landscape">
 				<div className="h-full flex flex-col justify-between">
 					<div className="p-4 bg-zinc-900 rounded border border-zinc-800 mb-4">
 						<div className="text-xs text-zinc-400 uppercase font-bold flex items-center gap-2">
@@ -471,7 +474,7 @@ const Kona1Simulation: FC = () => {
 											<polyline
 												points={points}
 												fill="none"
-												stroke="#35d492"
+												stroke="#4cc764"
 												strokeWidth="1"
 												vectorEffect="non-scaling-stroke"
 											/>
@@ -487,7 +490,7 @@ const Kona1Simulation: FC = () => {
 														gradientTrace[gradientTrace.length - 1].value,
 													)}
 													r="1"
-													fill="#35d492"
+													fill="#4cc764"
 													vectorEffect="non-scaling-stroke"
 												/>
 											)}
@@ -520,7 +523,7 @@ const Kona1Simulation: FC = () => {
 						className={`mt-4 flex items-center gap-2 text-sm font-bold ${energy < 1 ? "text-emerald-400" : "text-orange-400"}`}
 					>
 						{energy < 1 ? <ShieldCheck size={18} /> : <Activity size={18} />}
-						{energy < 1 ? "THOUGHT CONVERGED" : "CALIBRATING LATENT STATE..."}
+						{energy < 1 ? "Thought converged" : "Calibrating latent state..."}
 					</div>
 				</div>
 			</SchematicCard>

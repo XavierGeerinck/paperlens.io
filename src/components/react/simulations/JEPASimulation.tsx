@@ -210,7 +210,7 @@ const JEPASimulation: React.FC = () => {
 								: "text-slate-400 hover:text-white"
 						}`}
 					>
-						<Eye size={14} /> 1. DENOISING
+						<Eye size={14} /> 1. Denoising
 					</button>
 					<button
 						onClick={() => setMode("planning")}
@@ -220,7 +220,7 @@ const JEPASimulation: React.FC = () => {
 								: "text-slate-400 hover:text-white"
 						}`}
 					>
-						<Route size={14} /> 2. PLANNING (WORLD MODEL)
+						<Route size={14} /> 2. Planning (world model)
 					</button>
 				</div>
 
@@ -263,7 +263,7 @@ const JEPASimulation: React.FC = () => {
 											preserveAspectRatio="none"
 											className="w-full h-full"
 										>
-											{renderLine(state.noisyObservation, "#6b7583", 1)}
+											{renderLine(state.noisyObservation, "#918d84", 1)}
 										</svg>
 									</div>
 									{/* The Underlying Signal */}
@@ -296,7 +296,7 @@ const JEPASimulation: React.FC = () => {
 										preserveAspectRatio="none"
 										className="w-full h-full absolute top-0 left-0"
 									>
-										{renderLine(state.planningGenRollout, "#e694f2", 2)}
+										{renderLine(state.planningGenRollout, "#ffa5c9", 2)}
 									</svg>
 
 									{/* JEPA Path (Green, stable) */}
@@ -305,7 +305,7 @@ const JEPASimulation: React.FC = () => {
 										preserveAspectRatio="none"
 										className="w-full h-full absolute top-0 left-0"
 									>
-										{renderLine(state.planningJepaRollout, "#66e3b5", 3)}
+										{renderLine(state.planningJepaRollout, "#82d893", 3)}
 									</svg>
 								</>
 							)}
@@ -315,7 +315,7 @@ const JEPASimulation: React.FC = () => {
 							{/* GENERATIVE MODEL */}
 							<div className="space-y-2">
 								<div className="text-xs font-bold text-pink-400 flex items-center gap-2">
-									<Eye size={12} /> GENERATIVE
+									<Eye size={12} /> Generative
 								</div>
 								<div className="h-16 bg-black/40 rounded border border-pink-900/30 relative overflow-hidden">
 									<svg
@@ -324,8 +324,8 @@ const JEPASimulation: React.FC = () => {
 										className="w-full h-full opacity-70"
 									>
 										{mode === "denoise"
-											? renderLine(state.genPrediction, "#e694f2")
-											: renderLine(state.planningGenRollout, "#e694f2")}
+											? renderLine(state.genPrediction, "#ffa5c9")
+											: renderLine(state.planningGenRollout, "#ffa5c9")}
 									</svg>
 								</div>
 								<div className="text-[10px] text-pink-300/70">
@@ -352,8 +352,8 @@ const JEPASimulation: React.FC = () => {
 										className="w-full h-full"
 									>
 										{mode === "denoise"
-											? renderLine(state.jepaPrediction, "#66e3b5")
-											: renderLine(state.planningJepaRollout, "#66e3b5")}
+											? renderLine(state.jepaPrediction, "#82d893")
+											: renderLine(state.planningJepaRollout, "#82d893")}
 									</svg>
 								</div>
 								<div className="text-[10px] text-emerald-300/70">
@@ -375,7 +375,7 @@ const JEPASimulation: React.FC = () => {
 						<div className="space-y-4">
 							<div>
 								<label className="text-xs font-bold text-slate-400 mb-2 block">
-									ENVIRONMENT NOISE (Aleatoric)
+									Environment noise (aleatoric)
 								</label>
 								<input
 									type="range"
@@ -394,7 +394,7 @@ const JEPASimulation: React.FC = () => {
 
 							<div>
 								<label className="text-xs font-bold text-slate-400 mb-2 block">
-									SIGNAL COMPLEXITY
+									Signal complexity
 								</label>
 								<input
 									type="range"
@@ -463,7 +463,7 @@ const JEPASimulation: React.FC = () => {
 							<SchematicButton
 								onClick={isRunning ? stop : start}
 								icon={isRunning ? Zap : Zap}
-								label={isRunning ? "PAUSE SIM" : "RUN SIM"}
+								label={isRunning ? "Pause" : "Run"}
 								active={isRunning}
 							/>
 							<SchematicButton onClick={reset} icon={RefreshCw} label="RESET" />

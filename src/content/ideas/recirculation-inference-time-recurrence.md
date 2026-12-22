@@ -1,6 +1,8 @@
 ---
 title: "Recirculation: How a Frozen Transformer Learns to Think Twice"
 subtitle: "Google DeepMind leaks activations from a deep layer back into a shallow one, letting a frozen model settle on meaning before it commits to an answer."
+claim: "Feed a frozen model’s late thoughts to its early layers and it reads better."
+topic: reasoning
 date: 2026-08-18
 status: RESEARCH
 category: paper

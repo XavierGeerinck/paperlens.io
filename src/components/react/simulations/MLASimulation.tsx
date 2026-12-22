@@ -20,7 +20,7 @@ const MLASimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="KV_CACHE_COMPRESSION_ENGINE">
+			<SchematicCard title="KV cache compression engine">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
 					{/* LEFT COLUMN: STANDARD MHA */}
 					<div className="flex flex-col items-center gap-6 border-r border-slate-800 pr-4">
@@ -171,10 +171,10 @@ const MLASimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "PAUSE_GENERATION" : "START_INFERENCE"}
+						{isRunning ? "Pause generation" : "Start inference"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

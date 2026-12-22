@@ -95,7 +95,7 @@ const RLVRSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="REASONING_EVOLUTION_COMPARISON">
+			<SchematicCard title="Reasoning evolution comparison">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
 					{/* LEFT: STANDARD MODEL (SFT) */}
 					<div className="flex flex-col gap-4 border-r border-slate-800 pr-6 opacity-80">
@@ -186,7 +186,7 @@ const RLVRSimulation: React.FC = () => {
 							{state.status === "success" ? (
 								<>
 									<CheckCircle size={48} className="text-green-500" />
-									<div className="text-green-400 font-bold">REWARD: +1.0</div>
+									<div className="text-green-400 font-bold">Reward: +1.0</div>
 								</>
 							) : (
 								<>
@@ -229,10 +229,10 @@ const RLVRSimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "HALT_REASONING" : "START_REASONING"}
+						{isRunning ? "Halt reasoning" : "Start reasoning"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

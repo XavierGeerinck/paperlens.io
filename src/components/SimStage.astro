@@ -1,0 +1,27 @@
+---
+/**
+ * A simulation on its paper: a black panel laid on the entry's colour.
+ *
+ * It is a `client:only` island, so it exists only after hydration and it often
+ * sits above the text. Reserving its measured height keeps the article from
+ * jumping — `bun scripts/sim-metrics.ts` refreshes the numbers.
+ */
+import DemoView from './react/DemoView';
+import simHeights from '../data/sim-heights.json';
+
+interface Props {
+  slug: string;
+  name: string;
+}
+
+const { slug, name } = Astro.props;
+const measured = (simHeights.heights as Record<string, { lg: number; sm: number }>)[slug];
+const reserve = measured ? `--sim-h: ${measured.lg}px; --sim-h-sm: ${measured.sm}px;` : undefined;
+---
+
+<div class="stage" id="simulation" role="region" aria-label="Simulation">
+  <div class="sim-host" style={reserve}>
+    <DemoView client:only="react" simulationName={name} />
+  </div>
+  <p class="sim-note">This runs in your browser. Change something and watch what follows.</p>
+</div>

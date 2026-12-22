@@ -1,10 +1,11 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Header from '../../components/Header.astro';
+import TopBar from '../../components/TopBar.astro';
 import Footer from '../../components/Footer.astro';
-import HelpOverlay from '../../components/HelpOverlay.astro';
+import ClaimList from '../../components/ClaimList.astro';
 import { groupByTag } from '../../lib/tags';
+import { TOPICS, mainTopic } from '../../lib/topics';
 
 export async function getStaticPaths() {
   const all = await getCollection('ideas');
@@ -28,7 +29,7 @@ interface Props {
 const { tag } = Astro.params;
 const { label, entries } = Astro.props;
 
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const { color } = TOPICS[mainTopic(entries.map((e) => e.data))];
 const sims = entries.filter((e) => e.data.simulation).length;
 
 // the tags these entries share beyond this one — the neighbouring topics
@@ -78,68 +79,29 @@ const schema = [
     { name: label, url: `/tags/${tag}/` },
   ]}
   {schema}
+  accent={color}
+  onPlate
 >
-  <Header current="papers" />
-
-  <div class="term">
-    <nav class="crumb" aria-label="Breadcrumb">
-      <a href="/">~</a> / <a href="/tags/">tags</a> / <span class="cur">{tag}</span>
-    </nav>
-
-    <section class="pane" aria-labelledby="tag-title">
-      <h2 class="pane-title"><span class="hl">grep -l "{tag}" ~/papers/*</span><span class="extra">{entries.length} matches</span></h2>
-      <div class="pane-title-r">newest first</div>
-
-      <h1 id="tag-title" style="font-size:var(--fs-lg);margin:.6rem 0 .3rem">{label}</h1>
-      <p class="dim" style="margin:0 0 1rem;max-width:70ch">
-        {entries.length} entries tagged <span class="tag">{tag}</span>{sims > 0 && <> · {sims} with a runnable simulation</>}.
+  <main>
+    <header class="plate tagtop">
+      <TopBar />
+      <h1 class="big">{label}</h1>
+      <p class="lede">
+        {entries.length} papers{sims > 0 && `, ${sims === entries.length ? 'each' : `${sims} of them`} with a simulation to try`}.
       </p>
+    </header>
 
-      <ol class="hits">
-        {entries.map((entry) => (
-          <li>
-            <p class="hit-head">
-              <span class="when">{iso(entry.data.date)}</span>
-              <span class={`cat cat-${entry.data.category}`}>{entry.data.category}</span>
-              <a href={`/idea/${entry.slug}/`}>{entry.data.title}</a>
-            </p>
-            <p class="hit-sub">
-              {entry.data.subtitle}
-              <span class="hit-meta">
-                {entry.data.readTime} read{entry.data.simulation && <> · <span class="c-green">sim</span></>}
-              </span>
-            </p>
-          </li>
-        ))}
-      </ol>
-
+    <section class="lineup" aria-label={`Papers on ${label}`}>
+      <ClaimList {entries} />
       {neighbours.length > 0 && (
-        <>
-          <hr class="hr" style="margin:1.1rem 0 .9rem" />
-          <p class="prompt" style="margin:0 0 .4rem;font-size:var(--fs-sm);color:var(--fg1)">
-            also tagged
-          </p>
-          <p class="tags">
-            {neighbours.map((group) => (
-              <a class="tag" href={`/tags/${group.slug}/`}>{group.slug}</a>
-            ))}
-          </p>
-        </>
+        <p class="singles">
+          Often read together with{' '}
+          {neighbours.map((group, i) => (
+            <Fragment><a href={`/tags/${group.slug}/`}>{group.label}</a>{i < neighbours.length - 1 ? ', ' : '.'}</Fragment>
+          ))}
+        </p>
       )}
     </section>
-  </div>
-
-  <Footer path={`~/tags/${tag}`} meta={`${entries.length} entries`} />
-  <HelpOverlay />
+  </main>
+  <Footer />
 </BaseLayout>
-
-<style>
-  .hits { list-style: none; margin: 0; padding: 0; }
-  .hits li { padding: 0.7rem 0; border-bottom: 1px dotted var(--bg2); }
-  .hits li:last-child { border-bottom: 0; }
-  .hit-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
-  .hit-head .when { color: var(--fg4); font-size: var(--fs-sm); }
-  .hit-sub { margin: 0.15rem 0 0; color: var(--fg2); font-size: var(--fs-sm); max-width: 80ch; }
-  .hit-meta { color: var(--fg4); white-space: nowrap; }
-  .hit-meta::before { content: ' — '; }
-</style>

@@ -35,8 +35,11 @@ Each file must start with a YAML frontmatter block:
 
 ```yaml
 ---
-title: "Title of the Idea"
+title: "Title of the Idea"            # what people search for; stays in <title> and beside the headline
 subtitle: "A catchy one-sentence summary"
+claim: "The robot knows what to do. It doesn’t know when." # the page's headline, see below
+topic: robots | memory | reasoning | safety | models | chips # picks the paper colour
+opener: handover                       # Optional: a hand-built opener, see below
 date: YYYY-MM-DD
 status: PROTOTYPE | RESEARCH | PRODUCTION
 category: deep-dive | tutorial | concept
@@ -54,21 +57,27 @@ featured: false
 ---
 ```
 
+### Claim, Topic and Opener
+
+- **`claim`** is the largest type on the page and the entry's only line on the home page. One plain sentence, 5 to 18 words, that someone outside AI understands and wants to read on from. Say what happens, not what the paper is called. No acronyms, no dashes, no hype, and it must be true as written. Without one, the page falls back to the hook in the title.
+- **`topic`** picks one of six colours (`src/lib/topics.ts`). The colour follows the entry everywhere: its page, its line on the home page, its simulation's accent, its social card. Without one, it is guessed from the tags.
+- **`opener`** names a hand-built interactive opener in `src/components/openers/`. Leave it out and the page opens on the entry's simulation, which is the normal case. Add an opener only when a paper has one idea a stranger can grasp by touching it.
+
 ### Cover Image Convention
 
 Every entry gets a unique generated cover, saved in the repo at `public/covers/<slug>.jpg` (800x600 JPEG) and referenced in frontmatter as `coverImage: /covers/<slug>.jpg`. House style: minimalist black and white editorial illustration, landscape orientation, an abstract visual metaphor of the paper's one core mechanism, high contrast, lots of negative space, subtle film grain, image fills the frame edge to edge with no white borders or margins, no text, no letters, no words. Do not use picsum.photos or other random stock photos for covers.
 
 ### URL Field Guidelines
-| Field | Use When | Tab Label |
+| Field | Use When | Link Label |
 |-------|----------|-----------|
-| `pdfUrl` | Linking to a research paper (arXiv, PDF) | PDF |
-| `webUrl` | Linking to official project website or demo | Website |
-| `githubUrl` | Linking to source code repository | GitHub |
+| `pdfUrl` | Linking to a research paper (arXiv, PDF) | Original paper |
+| `webUrl` | Linking to official project website or demo | Project site |
+| `githubUrl` | Linking to source code repository | Code |
 
 **Note**: ArXiv abstract URLs (`arxiv.org/abs/...`) are automatically converted to PDF URLs for embedding.
 
 ### Content Sections
-1. **Executive Summary**: High-level overview.
+1. **Executive Summary**: High-level overview. The page shows this heading as "The short version" and sets its first paragraph large, so that paragraph has to work on its own.
 2. **The Problem**: Why does this matter?
 3. **The Solution/Concept**: Deep dive into the mechanics.
 4. **Visuals**: Use Mermaid for architecture and flow.
@@ -90,17 +99,15 @@ Simulations are interactive React components that demonstrate the core concept.
 - **Visually Interesting**: Use colors, animations, and dynamic graphs to keep users engaged and to illustrate performance differences clearly.
 
 ### Styling & Theming
-- **Theme**: Dark mode technical/schematic aesthetic. Use `slate-900` or `slate-800` with transparency for backgrounds.
-- **Typography**: Key metrics and labels must use `font-mono` and `uppercase`. Use small text sizes (`text-[10px]` or `text-xs`) to mimic technical instrumentation.
-- **Colors**:
-  - Primary text: `text-slate-200`
-  - Secondary text/labels: `text-slate-400` or `text-slate-500`
-  - Borders: `border-slate-700/50` (subtle, semi-transparent)
-  - Accents: Use neon-like colors (`emerald-400`, `fuchsia-400`, `blue-400`, `amber-400`, `rose-400`) for active data points or highlights.
-- **Canvas/Visualization**:
-  - Backgrounds should be dark (`bg-black/40`) or transparent.
-  - Drawing elements should use high contrast colors (light grays, vivid accents) against the dark background.
-  - Use `rgba` colors for glow effects (e.g., lasers, active nodes) or transparent overlays.
+Coloured paper with black ink is for things to try; black is for reading. A simulation is a black panel laid on the entry's colour.
+
+- **No outer frame**: the page draws the panel. Do not add a background, border or shadow around the whole simulation.
+- **Accent**: `var(--c)` is the entry's own colour. Use it for the one thing the reader should watch; `SchematicButton` and range inputs already do.
+- **Typography**: plain sentence case in the interface face. No `uppercase`, no letter-spacing, no monospace except for real code, nothing below `text-[12px]`.
+- **Words**: a control says what it does in words a non-specialist knows ("Partner pauses for", not "PARTNER_PAUSE_MS").
+- **Colors**: use the tokens in `src/styles/global.css` (`var(--green)`, `var(--orange)`, `var(--aqua)`, `var(--purple)`, `var(--red)`, `var(--fg)`, `var(--fg2)`, `var(--fg4)`, `var(--bg1)`…) or the Tailwind names in `tailwind.config.mjs`. No raw hex. Never rely on colour alone: label every series.
+- **It starts itself**: `useSimulation` runs when the panel scrolls into view, pauses when it leaves, and waits for the reader if they prefer reduced motion. Make the first few seconds worth watching.
+- **Phones**: everything has to fit 390px. Scale a fixed-size drawing as one piece instead of letting it run off the edge.
 
 ### Simulation Template
 ```tsx
@@ -119,7 +126,7 @@ const <IdeaName>Simulation: React.FC = () => {
 
   return (
     <div className="...">
-      <SchematicCard title="SIMULATION_TITLE">
+      <SchematicCard title="What this shows, in a few words">
         {/* Interactive UI */}
       </SchematicCard>
     </div>
@@ -293,14 +300,11 @@ To ensure the highest quality content:
 1. **Search for Papers**: Always look for the original research paper on ArXiv or official project pages.
 2. **Extract Key Logic**: Identify the core mathematical formulas or algorithms to include in the "Implementation" section.
 3. **Find Visual Inspiration**: Look for diagrams in the research to recreate using Mermaid.
-4. **PDF Attachments**: If a high-quality PDF of the research is found, include it in the `pdfUrl` frontmatter field to enable the "Source PDF" tab in the UI.
-5. **Tab Interface**: All blog posts automatically get a tabbed interface with:
-   - **Paper**: The main markdown content (always present)
-   - **Simulation**: Interactive React component (if `simulation` frontmatter field is set)
-   - **Source PDF**: Embedded PDF viewer (if `pdfUrl` frontmatter field is set)
-   
-   **IMPORTANT**: When creating posts with algorithms, ALWAYS use `AlgorithmBlock` within the Paper tab content (MDX file) to provide interactive algorithm visualization alongside the explanation. This creates a better learning experience than relegating all interactivity to the Simulation tab.
-5. **Enrich Examples**: Use real-world data or specific architectural details found during research to make code examples more authentic.
+4. **PDF Attachments**: If a high-quality PDF of the research is found, include it in the `pdfUrl` frontmatter field. The page links it and can open it in place.
+5. **Page layout**: an entry opens on its claim and its simulation (or its hand-built `opener`, with the simulation after the text), followed by the article, the links to the source, and one paper to read next.
+
+   **IMPORTANT**: When creating posts with algorithms, ALWAYS use `AlgorithmBlock` within the article (MDX file) to provide interactive algorithm visualization alongside the explanation. This creates a better learning experience than relegating all interactivity to the simulation.
+6. **Enrich Examples**: Use real-world data or specific architectural details found during research to make code examples more authentic.
 
 ---
 

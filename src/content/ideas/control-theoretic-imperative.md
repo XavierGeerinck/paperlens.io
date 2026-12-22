@@ -1,6 +1,8 @@
 ---
 title: "The Control-Theoretic Imperative"
 subtitle: "Why Model Predictive Control, Not Autoregression, Is the Architecture of General Intelligence"
+claim: "The case that intelligence plans ahead instead of guessing the next word."
+topic: robots
 date: 2026-01-07
 status: RESEARCH
 category: paper

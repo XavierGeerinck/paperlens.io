@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -135,8 +135,8 @@ const simulateMPCTrajectory = (
 const ControlTheoreticSimulationInner: React.FC<{
 	mode: "REFLEXIVE" | "MPC";
 	initialObstacles: Obstacle[];
-	onDragStart: (id: string, e: React.MouseEvent) => void;
-	onDragMove: (e: React.MouseEvent) => void;
+	onDragStart: (id: string, e: React.PointerEvent) => void;
+	onDragMove: (e: React.PointerEvent) => void;
 	onDragEnd: () => void;
 	dragId: string | null;
 	needsRetrain: boolean;
@@ -153,6 +153,17 @@ const ControlTheoreticSimulationInner: React.FC<{
 	onTrain,
 	policyField,
 }) => {
+	const fit = useRef<HTMLDivElement>(null);
+	const [scale, setScale] = useState(1);
+	// before paint, or every remount (dropping an obstacle is one) flashes at full size
+	useLayoutEffect(() => {
+		if (!fit.current) return;
+		setScale(fit.current.clientWidth / CANVAS_WIDTH);
+		const observer = new ResizeObserver(([e]) => setScale(e.contentRect.width / CANVAS_WIDTH));
+		observer.observe(fit.current);
+		return () => observer.disconnect();
+	}, []);
+
 	const policyFieldRef = useRef(policyField);
 	useEffect(() => {
 		policyFieldRef.current = policyField;
@@ -276,18 +287,18 @@ const ControlTheoreticSimulationInner: React.FC<{
 		<div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 			{/* LEFT: THE INTERNAL MODEL (BRAIN) */}
 			<SchematicCard
-				title="INTERNAL STATE (SYSTEM VIEWER)"
+				title="Internal state (system viewer)"
 				className="lg:col-span-1 min-h-[300px] relative overflow-hidden"
 			>
 				{mode === "REFLEXIVE" ? (
 					<div className="h-full flex flex-col">
 						<div className="flex justify-between items-center mb-4">
 							<span className="text-xs font-mono text-zinc-500">
-								POLICY VECTOR FIELD
+								Policy vector field
 							</span>
 							{needsRetrain && (
 								<span className="text-xs text-red-500 font-bold animate-pulse">
-									MISMATCH DETECTED
+									Mismatch detected
 								</span>
 							)}
 						</div>
@@ -320,7 +331,7 @@ const ControlTheoreticSimulationInner: React.FC<{
 						{/* RL Rewards Display */}
 						<div className="bg-zinc-900 rounded border border-zinc-800 p-3 font-mono text-xs">
 							<div className="flex justify-between mb-1">
-								<span className="text-zinc-500">STEP REWARD:</span>
+								<span className="text-zinc-500">Step reward:</span>
 								<span
 									className={
 										state?.reward > 0 ? "text-green-500" : "text-red-500"
@@ -330,7 +341,7 @@ const ControlTheoreticSimulationInner: React.FC<{
 								</span>
 							</div>
 							<div className="flex justify-between">
-								<span className="text-zinc-500">CUMULATIVE:</span>
+								<span className="text-zinc-500">Cumulative:</span>
 								<span
 									className={
 										state?.cumulativeReward > 0
@@ -360,15 +371,15 @@ const ControlTheoreticSimulationInner: React.FC<{
 					<div className="h-full flex flex-col">
 						<div className="flex justify-between items-center mb-4">
 							<span className="text-xs font-mono text-zinc-500">
-								ONLINE TRAJECTORY OPTIMIZATION
+								Online trajectory optimization
 							</span>
-							<span className="text-xs text-cyan-500 font-bold">ACTIVE</span>
+							<span className="text-xs text-cyan-500 font-bold">Active</span>
 						</div>
 						<div className="flex-1 bg-zinc-900 rounded border border-zinc-800 p-4 font-mono text-xs text-green-400 overflow-y-auto">
 							<div className="flex justify-between mb-2 pb-2 border-b border-zinc-800 text-zinc-500">
-								<span>RANK</span>
+								<span>Rank</span>
 								<span>ID</span>
-								<span>COST</span>
+								<span>Cost</span>
 							</div>
 							{state?.trajectories?.slice(0, 8).map((t, i) => (
 								<div
@@ -391,17 +402,20 @@ const ControlTheoreticSimulationInner: React.FC<{
 			{/* RIGHT: THE WORLD (ENVIRONMENT) */}
 			<div className="lg:col-span-2">
 				<SchematicCard
-					title="REALITY (SIMULATION)"
-					className="relative h-[400px]"
+					title="Reality (simulation)"
+					className="relative"
 				>
+					{/* the world is 800 by 400; it is scaled as one piece so the goal is always in reach */}
+					<div ref={fit} className="relative overflow-hidden rounded" style={{ height: CANVAS_HEIGHT * scale }}>
 					<div
-						role="button"
-						tabIndex={0}
-						className={`absolute inset-0 bg-zinc-950 overflow-hidden ${dragId ? "cursor-grabbing" : ""}`}
-						onMouseMove={onDragMove}
-						onMouseUp={onDragEnd}
-						onMouseLeave={onDragEnd}
-						aria-label="Simulation Area"
+						role="group"
+						className={`absolute left-0 top-0 origin-top-left bg-zinc-950 overflow-hidden touch-none ${dragId ? "cursor-grabbing" : ""}`}
+						style={{ width: CANVAS_WIDTH, height: CANVAS_HEIGHT, transform: `scale(${scale})` }}
+						onPointerMove={onDragMove}
+						onPointerUp={onDragEnd}
+						onPointerCancel={onDragEnd}
+						onPointerLeave={onDragEnd}
+						aria-label="Simulation area"
 					>
 						{/* Grid Lines */}
 						<div
@@ -445,7 +459,7 @@ const ControlTheoreticSimulationInner: React.FC<{
 									<polyline
 										points={traj.points.map((p) => `${p.x},${p.y}`).join(" ")}
 										fill="none"
-										stroke={traj.selected ? "#5cc8ff" : "#5cc8ff"}
+										stroke={traj.selected ? "#5ccbeb" : "#5ccbeb"}
 										strokeWidth={traj.selected ? 2 : 1}
 										strokeOpacity={traj.selected ? 1 : 0.1}
 									/>
@@ -453,11 +467,11 @@ const ControlTheoreticSimulationInner: React.FC<{
 							))}
 
 						{/* Obstacles (Draggable) */}
-						{state?.obstacles.map((obs) => (
+						{(dragId ? initialObstacles : state?.obstacles)?.map((obs) => (
 							<button
 								key={obs.id}
 								type="button"
-								onMouseDown={(e) => onDragStart(obs.id, e)}
+								onPointerDown={(e) => onDragStart(obs.id, e)}
 								className={`absolute rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 ${dragId === obs.id ? "cursor-grabbing border-white" : "cursor-grab border-red-500/50"}`}
 								style={{
 									left: obs.x - obs.radius,
@@ -465,7 +479,7 @@ const ControlTheoreticSimulationInner: React.FC<{
 									width: obs.radius * 2,
 									height: obs.radius * 2,
 									background:
-										"radial-gradient(circle, rgba(127,29,29,0.4) 0%, rgba(69,10,10,0.8) 100%)",
+										"radial-gradient(circle, rgba(110, 40, 33,0.4) 0%, rgba(56, 20, 17,0.8) 100%)",
 									borderWidth: 2,
 								}}
 								aria-label="Obstacle"
@@ -484,7 +498,7 @@ const ControlTheoreticSimulationInner: React.FC<{
 								top: CANVAS_HEIGHT / 2 - GOAL_RADIUS,
 								width: GOAL_RADIUS * 2,
 								height: GOAL_RADIUS * 2,
-								background: "rgba(34, 197, 94, 0.2)",
+								background: "rgba(76, 199, 100, 0.2)",
 							}}
 						>
 							<Target size={16} className="text-green-500" />
@@ -514,8 +528,10 @@ const ControlTheoreticSimulationInner: React.FC<{
 						)}
 					</div>
 
+					</div>
+
 					{/* Floating Controls */}
-					<div className="absolute bottom-4 left-4 flex gap-2">
+					<div className="mt-3 float-left flex gap-2">
 						<button
 							type="button"
 							onClick={() => {
@@ -539,15 +555,15 @@ const ControlTheoreticSimulationInner: React.FC<{
 						</button>
 						{isRunning && (
 							<div className="px-3 py-1 bg-black/50 rounded backdrop-blur text-xs font-mono text-zinc-300 flex items-center">
-								STEPS: {state?.steps}
+								Steps: {state?.steps}
 							</div>
 						)}
 					</div>
 
-					<div className="absolute top-4 right-4 bg-black/50 backdrop-blur px-3 py-2 rounded border border-zinc-800 text-xs font-mono text-zinc-400 pointer-events-none">
+					<div className="mt-3 text-right text-xs text-zinc-400 pointer-events-none">
 						{dragId
-							? "DRAGGING OBSTACLE..."
-							: "DRAG OBSTACLES TO TEST ROBUSTNESS"}
+							? "Dragging obstacle..."
+							: "Drag obstacles to test robustness"}
 					</div>
 				</SchematicCard>
 			</div>
@@ -590,16 +606,19 @@ const ControlTheoreticSimulation: React.FC = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	const handleDragStart = (id: string, e: React.MouseEvent) => {
+	const handleDragStart = (id: string, e: React.PointerEvent) => {
 		setDragId(id);
+		// touch captures the pointer on the obstacle, which would hide the moves from the field
+		(e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
 		e.stopPropagation();
 	};
 
-	const handleDragMove = (e: React.MouseEvent) => {
+	const handleDragMove = (e: React.PointerEvent) => {
 		if (!dragId) return;
 		const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-		const x = Math.max(0, Math.min(CANVAS_WIDTH, e.clientX - rect.left));
-		const y = Math.max(0, Math.min(CANVAS_HEIGHT, e.clientY - rect.top));
+		const zoom = rect.width / CANVAS_WIDTH;
+		const x = Math.max(0, Math.min(CANVAS_WIDTH, (e.clientX - rect.left) / zoom));
+		const y = Math.max(0, Math.min(CANVAS_HEIGHT, (e.clientY - rect.top) / zoom));
 
 		setObstacles((prev) =>
 			prev.map((o) => (o.id === dragId ? { ...o, x, y } : o)),
@@ -629,7 +648,7 @@ const ControlTheoreticSimulation: React.FC = () => {
 		<div className="flex flex-col gap-6">
 			{/* 1. TOP CONTROL PANEL */}
 			<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-				<SchematicCard title="ARCHITECTURE SELECTOR" className="h-full">
+				<SchematicCard title="Architecture selector" className="h-full">
 					<div className="flex gap-2 h-full items-center">
 						<button
 							type="button"
@@ -637,7 +656,7 @@ const ControlTheoreticSimulation: React.FC = () => {
 							className={`flex-1 h-20 rounded-lg border-2 flex flex-col items-center justify-center gap-2 transition-all ${activeMode === "REFLEXIVE" ? "border-yellow-500 bg-yellow-900/20 text-yellow-100" : "border-zinc-800 bg-zinc-900 text-zinc-500 hover:border-zinc-600"}`}
 						>
 							<Zap size={24} />
-							<span className="font-mono font-bold">RL (REFLEXIVE)</span>
+							<span className="font-mono font-bold">RL (reflexive)</span>
 						</button>
 						<button
 							type="button"
@@ -645,21 +664,21 @@ const ControlTheoreticSimulation: React.FC = () => {
 							className={`flex-1 h-20 rounded-lg border-2 flex flex-col items-center justify-center gap-2 transition-all ${activeMode === "MPC" ? "border-cyan-500 bg-cyan-900/20 text-cyan-100" : "border-zinc-800 bg-zinc-900 text-zinc-500 hover:border-zinc-600"}`}
 						>
 							<BrainCircuit size={24} />
-							<span className="font-mono font-bold">MPC (PLANNING)</span>
+							<span className="font-mono font-bold">MPC (planning)</span>
 						</button>
 					</div>
 				</SchematicCard>
 
-				<SchematicCard title="LEARNING CONTEXT" className="h-full">
+				<SchematicCard title="Learning context" className="h-full">
 					<div className="text-sm space-y-2 text-zinc-400">
 						{activeMode === "REFLEXIVE" ? (
 							<div className="space-y-3">
 								<p className="text-yellow-400 font-bold flex items-center gap-2">
-									<Layers size={14} /> AMORTIZED POLICY (System 1)
+									<Layers size={14} /> Amortized policy (System 1)
 								</p>
 								<div>
 									<p className="text-zinc-300 font-bold text-xs mb-1">
-										ARCHITECTURE
+										Architecture
 									</p>
 									<div className="text-zinc-400">
 										<ReactMarkdown
@@ -674,7 +693,7 @@ const ControlTheoreticSimulation: React.FC = () => {
 								</div>
 								<div>
 									<p className="text-zinc-300 font-bold text-xs mb-1">
-										REWARD SIGNAL
+										Reward signal
 									</p>
 									<div className="text-zinc-400">
 										<ReactMarkdown
@@ -695,11 +714,11 @@ const ControlTheoreticSimulation: React.FC = () => {
 						) : (
 							<div className="space-y-3">
 								<p className="text-cyan-400 font-bold flex items-center gap-2">
-									<Move size={14} /> MODEL PREDICTIVE CONTROL (System 2)
+									<Move size={14} /> Model predictive control (System 2)
 								</p>
 								<div>
 									<p className="text-zinc-300 font-bold text-xs mb-1">
-										ARCHITECTURE
+										Architecture
 									</p>
 									<div className="text-zinc-400">
 										<ReactMarkdown
@@ -714,7 +733,7 @@ const ControlTheoreticSimulation: React.FC = () => {
 								</div>
 								<div>
 									<p className="text-zinc-300 font-bold text-xs mb-1">
-										COST FUNCTION
+										Cost function
 									</p>
 									<div className="text-zinc-400">
 										<ReactMarkdown

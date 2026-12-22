@@ -105,10 +105,10 @@ const PRESETS: Record<string, { label: string; params: Params; note: string }> =
 };
 
 const TIER_COLORS: Record<Tier, string> = {
-	protected: "#14b8a6",
-	ordinary: "#64748b",
-	demoted: "#f87171",
-	user: "#38bdf8",
+	protected: "#5ccbeb",
+	ordinary: "#918d84",
+	demoted: "#ff5c4d",
+	user: "#5ccbeb",
 };
 
 const AuthorityKVSimulation: React.FC = () => {
@@ -150,7 +150,7 @@ const AuthorityKVSimulation: React.FC = () => {
 			<p className="text-[11px] font-mono text-mute mb-1.5">
 				{title}{" "}
 				<span className={reversal ? "text-rose-400" : "text-emerald-400"}>
-					{reversal ? "REVERSAL RISK" : "authority intact"}
+					{reversal ? "Reversal risk" : "authority intact"}
 				</span>
 			</p>
 			<div className="flex flex-wrap gap-[3px]">
@@ -199,7 +199,7 @@ const AuthorityKVSimulation: React.FC = () => {
 				</p>
 
 				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-					<DataReadout label="CACHE BUDGET" value={`${result.budget} / ${TOTAL} tokens`} />
+					<DataReadout label="Cache budget" value={`${result.budget} / ${TOTAL} tokens`} />
 					<DataReadout
 						label="PROTECTED KEPT, BASELINE"
 						value={`${Math.round(result.base.protectedKept * 100)}%`}

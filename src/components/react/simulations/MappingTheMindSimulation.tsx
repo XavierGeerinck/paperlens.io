@@ -8,23 +8,23 @@ const INPUT_STREAM = [
 		id: "geo",
 		label: "Golden Gate Bridge",
 		category: "Geography",
-		color: "#4c9ef5",
+		color: "#4f93ff",
 	},
 	{
 		id: "code",
 		label: "def train_model():",
 		category: "Code",
-		color: "#35d492",
+		color: "#4cc764",
 	},
-	{ id: "math", label: "E = mc²", category: "Physics", color: "#f5a623" },
+	{ id: "math", label: "E = mc²", category: "Physics", color: "#ffc400" },
 	{
 		id: "geo",
 		label: "Alcatraz Island",
 		category: "Geography",
-		color: "#4c9ef5",
+		color: "#4f93ff",
 	},
-	{ id: "code", label: "import torch", category: "Code", color: "#35d492" },
-	{ id: "math", label: "F = ma", category: "Physics", color: "#f5a623" },
+	{ id: "code", label: "import torch", category: "Code", color: "#4cc764" },
+	{ id: "math", label: "F = ma", category: "Physics", color: "#ffc400" },
 ];
 
 const MappingTheMindSimulation: React.FC = () => {
@@ -63,7 +63,7 @@ const MappingTheMindSimulation: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-4 p-4 bg-slate-900 text-slate-100 rounded-xl">
-			<SchematicCard title="SAE_DISENTANGLEMENT_COMPARISON">
+			<SchematicCard title="SAE disentanglement comparison">
 				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-4">
 					{/* LEFT: RAW NEURON (POLYSEMANTIC) */}
 					<div className="flex flex-col gap-4 border-r border-slate-800 pr-6 opacity-80">
@@ -81,7 +81,7 @@ const MappingTheMindSimulation: React.FC = () => {
 									backgroundColor: isRunning
 										? `rgba(255, 255, 255, ${state.neuronActivation})`
 										: "transparent",
-									borderColor: isRunning ? "#fff" : "#22272f",
+									borderColor: isRunning ? "#fff" : "#292824",
 									boxShadow: isRunning
 										? "0 0 20px rgba(255,255,255,0.2)"
 										: "none",
@@ -184,10 +184,10 @@ const MappingTheMindSimulation: React.FC = () => {
 
 				<div className="flex gap-4 mt-6 border-t border-slate-800 pt-4">
 					<SchematicButton onClick={isRunning ? stop : start}>
-						{isRunning ? "HALT_DECODING" : "START_DECODING"}
+						{isRunning ? "Halt decoding" : "Start decoding"}
 					</SchematicButton>
 					<SchematicButton onClick={reset} variant="secondary">
-						RESET
+						Reset
 					</SchematicButton>
 				</div>
 			</SchematicCard>

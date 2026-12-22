@@ -8,7 +8,8 @@ const REAL_STUB =
   "unified camera‑intent signal. By mapping discrete commands and continuouspos";
 
 const base = {
-  slug: "x", title: "X", subtitle: "s", impact: "i", readTime: "5m",
+  slug: "x", title: "X", subtitle: "s", impact: "i",
+  claim: "The robot knows what to do. It doesn’t know when.", topic: "robots" as const, readTime: "5m",
   category: "paper" as const, status: "RESEARCH" as const, tags: [],
   simulationName: "EchoWM", simulationBrief: "b", relatedSlugs: [], body: "",
 };
@@ -43,6 +44,20 @@ test("rejects a body that opens its own h1, but not a '#' comment in code", () =
     "## Cost\n\n```python\n# a comment, not a heading\nx = 1\n```\n\n## Open questions\n\nMore text.";
   const found = planProblems({ ...base, body }, false);
   expect(found).toEqual(["1 '# ' heading(s) in the body — sections start at '##'"]);
+});
+
+test("holds the claim to one plain sentence", () => {
+  const claims = (claim: string) => planProblems({ ...base, claim }, false).filter((p) => p.startsWith("claim"));
+  expect(claims("Stop asking once an answer shows up twice.")).toEqual([]);
+  expect(claims("")).toEqual(["claim is 0 words, needs 5 to 18"]);
+  expect(claims("Stop asking once an answer shows up twice")).toEqual(["claim is not a full sentence with its own full stop"]);
+  expect(claims("Memory that forgets — and shrinks twelve times.")).toEqual(["claim contains a dash or markup; it is set as plain text"]);
+  expect(claims(`${"word ".repeat(19)}end.`)).toEqual(["claim is 20 words, needs 5 to 18"]);
+});
+
+test("rejects a topic the site has no colour for", () => {
+  const found = planProblems({ ...base, topic: "vibes" as never }, false);
+  expect(found.some((p) => p.startsWith('topic "vibes"'))).toBe(true);
 });
 
 test("catches the broken mulberry32 the model invented", () => {

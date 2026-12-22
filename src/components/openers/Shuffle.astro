@@ -1,0 +1,49 @@
+---
+/**
+ * EfficientJev. The same four options in a different order, and a different
+ * winner. Behaviour: src/scripts/openers.ts.
+ */
+interface Props {
+  article: boolean;
+  href: string;
+  source: string;
+}
+const { article, href, source } = Astro.props;
+const Heading = article ? 'h1' : 'h2';
+/** invented, and close together on purpose: position has to be able to decide it */
+const options = [
+  ['Read the error log', 0.6],
+  ['Run the tests again', 0.57],
+  ['Ask a teammate', 0.53],
+  ['Search the web', 0.51],
+] as const;
+---
+
+<section class="plate" data-shuffle aria-labelledby="shuffle-title">
+  <slot name="bar" />
+  <div class:list={['half', { solo: article }]}>
+    <Heading class="big" id="shuffle-title">Shuffle the options and the AI changes its mind.</Heading>
+    <div class="toy">
+      <p class="ask">The build is failing. What should the agent do first?</p>
+      <ol class="opts">
+        {options.map(([name, quality], i) => (
+          <li class:list={{ win: i === 0 }} data-quality={quality}><i></i><span>{name}</span><b>Its pick</b></li>
+        ))}
+      </ol>
+      <p class="tally" aria-live="polite">Nothing about the question changes. Only the order.</p>
+      <div class="acts">
+        <button type="button" class="pill" data-go>Shuffle</button>
+        <button type="button" class="pill alt" data-balance aria-pressed="false">Cancel out the order</button>
+      </div>
+    </div>
+    <div class="why">
+      <p class="lede">
+        Being listed first is a hidden vote. EfficientJev cancels it with a handful of orderings instead of every
+        possible one, at 1.3 to 3.8 times lower latency than earlier fixes.
+      </p>
+      {!article && <a class="read" href={href}>Read how few orderings you need</a>}
+      <p class="source">{!article && source} The scores here are invented.</p>
+      <slot name="facts" />
+    </div>
+  </div>
+</section>

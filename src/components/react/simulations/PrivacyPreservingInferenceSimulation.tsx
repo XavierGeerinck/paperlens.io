@@ -84,15 +84,15 @@ const PrivacyPreservingInferenceSimulation: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <SchematicCard title="PRIVACY INFRASTRUCTURE RACE">
-        <div className="p-2 flex flex-col gap-2 bg-slate-950 min-h-[400px]">
+      <SchematicCard title="Privacy infrastructure race">
+        <div className="sm:p-2 flex flex-col gap-2 min-h-[400px]">
           
           {/* Header Legend */}
-          <div className="grid grid-cols-[80px_1fr_100px] gap-4 px-4 py-2 border-b border-slate-800 text-[10px] uppercase text-slate-500 font-mono">
+          <div className="grid grid-cols-[76px_1fr_66px] sm:grid-cols-[80px_1fr_100px] gap-2 sm:gap-4 px-1 sm:px-4 py-2 border-b border-slate-800 text-[10px] uppercase text-slate-500 font-mono">
             <div>Mode</div>
-            <div className="flex justify-between px-8">
+            <div className="flex justify-between px-1 sm:px-8">
                <span>Client</span>
-               <span>Cloud Processing</span>
+               <span>Cloud<span className="hidden sm:inline"> processing</span></span>
                <span>Result</span>
             </div>
             <div className="text-right">Metrics</div>
@@ -105,7 +105,7 @@ const PrivacyPreservingInferenceSimulation: React.FC = () => {
              const Icon = spec.icon;
 
              return (
-               <div key={key} className="relative grid grid-cols-[80px_1fr_100px] gap-4 items-center p-4 border border-slate-800/50 rounded bg-slate-900/20 hover:bg-slate-900/40 transition-colors group">
+               <div key={key} className="relative grid grid-cols-[76px_1fr_66px] sm:grid-cols-[80px_1fr_100px] gap-2 sm:gap-4 items-center px-1 py-3 sm:p-4 border border-slate-800/50 rounded bg-slate-900/20 hover:bg-slate-900/40 transition-colors group">
                  
                  {/* Left: Label & Trust */}
                  <div className="flex flex-col gap-1">
