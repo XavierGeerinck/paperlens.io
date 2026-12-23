@@ -1,0 +1,129 @@
+---
+title: "PPVQ: The Codebook Loss Was Pulling the Wrong Way"
+subtitle: "Pull-Push Vector Quantization drops auxiliary losses and sends the reconstruction gradient to every code. Joint training lowers gFID by 18 to 30%."
+claim: "Delete the auxiliary losses and let the real gradient pull or push every code."
+topic: models
+date: 2026-12-20
+status: RESEARCH
+category: paper
+impact: "18 to 30% lower gFID than IBQ under joint GEAR training, with every code kept in use"
+readTime: "6m"
+tags:
+  - PPVQ
+  - Pull-Push Vector Quantization
+  - Vector Quantization
+  - VQ Tokenizer
+  - Codebook Loss
+  - Autoregressive Image Generation
+  - ImageNet
+coverImage: /covers/ppvq.jpg
+simulation: PPVQ
+pdfUrl: https://arxiv.org/pdf/2612.21769
+featured: false
+---
+
+## Executive Summary
+
+The comforting theory of vector-quantized (VQ) tokenizers is that the codebook just needs a nudge. The nearest-code choice blocks the gradient, so you add auxiliary losses to pull codes and encoder features toward each other, and training proceeds.
+
+Joowon Kim and co-authors ([arXiv:2612.21769](https://arxiv.org/abs/2612.21769)) measured that nudge against the loss that actually matters. The codebook loss gradient is **poorly aligned** with its reconstruction gradient. The commitment loss gradient **opposes** reconstruction for most encoder features. The auxiliary losses minimise a distance in encoder space. Reconstruction is a different objective, and closeness is not the same as usefulness.
+
+**Pull-Push Vector Quantization (PPVQ)** removes the auxiliary losses and routes the reconstruction gradient to **every code** through a Gaussian kernel on its distance to the encoder feature. A code is pulled toward the feature when selecting it would lower the loss, and pushed away otherwise. On ImageNet at 256 by 256, swapping only the quantizer of FVQ and IBQ for PPVQ lowers reconstruction FID (rFID) at every codebook size tested. Under joint tokenizer and generator training with GEAR, PPVQ lowers generation FID (gFID) by **18 to 30%** relative to IBQ, and keeps every code in use.
+
+The lesson is not that auxiliary losses are ugly. It is that a proxy gradient can point against the real one for years, because nobody checked the angle between them.
+
+## The Problem: The Gradient Stops at the Argmin
+
+An autoregressive image generator does not predict pixels. It predicts discrete tokens, and a VQ tokenizer produces those tokens: an encoder maps an image patch to a feature vector, the quantizer replaces that vector with the nearest entry in a learned codebook, and a decoder reconstructs from the chosen code.
+
+Nearest-code assignment is a discrete choice. It passes no gradient to the codebook, so the reconstruction loss, the signal that says whether the chosen code actually rebuilt the patch well, cannot train the codes directly. The standard fix is two auxiliary losses. A codebook loss pulls the chosen code toward the encoder feature. A commitment loss pulls the encoder feature toward the chosen code.
+
+Both losses optimise proximity. Neither asks whether moving closer improves the reconstruction. That gap is the whole paper. If the proxy and the objective disagree, every training step spends part of its budget walking in a direction reconstruction did not ask for, and codes that are never chosen receive no useful signal at all.
+
+So the real question is not how strongly to pull codes and features together. The real question is why proximity was ever treated as evidence of quality.
+
+## The Mechanism: One Loss, Every Code, Pull or Push
+
+PPVQ keeps the discrete token. What changes is where the gradient goes:
+
+- **Gaussian kernel over distance.** For an encoder feature, every code receives weight from a Gaussian kernel on its distance to that feature. Nearby codes hear more. Distant codes still hear something.
+- **Reconstruction gradient to every code.** That kernel passes the reconstruction gradient through to the whole codebook, not only to the code that won the nearest-neighbour contest.
+- **Pull or push, decided by the loss.** The gradient pulls a code toward the encoder feature when selecting that code would lower the loss, and pushes it away otherwise. Usefulness, not distance, sets the direction.
+- **No auxiliary losses.** The pull-push gradient replaces the codebook and commitment losses, so the tokenizer trains with the reconstruction loss alone, and the authors report that every code stays in use.
+
+```mermaid
+flowchart LR
+    E["Encoder feature"] --> Q["Nearest code<br/>discrete token"]
+    Q --> D["Decoder"]
+    D --> R["Reconstruction loss"]
+    E --> K["Gaussian kernel<br/>weight for every code"]
+    R --> P["Pull codes that would<br/>lower the loss"]
+    R --> X["Push codes that<br/>would raise it"]
+    K --> P
+    K --> X
+    E -.-> A["Auxiliary losses<br/>pull toward proximity"]
+    A -.-> Q
+    style P fill:#0f766e,stroke:#14b8a6,color:#fff
+    style X fill:#7f1d1d,stroke:#f87171,color:#fff
+```
+
+The push is the load-bearing half. A pull-only scheme still teaches codes to crowd around features. Pushing tells a code that being near this feature is not its job, which is information the auxiliary losses never carried. Dead codes are usually treated as a capacity problem. Here they look like a routing problem: the gradient simply never reached them with a useful sign.
+
+The simulation below is a toy of that routing, not a tokenizer. It places illustrative codes around an encoder feature, gives each code an invented reconstruction quality, weights codes by the same Gaussian kernel shape, and shows which codes get pulled, which get pushed, and how the auxiliary-loss version only moves the nearest code. The kernel arithmetic is exact given those assumptions. The quality values are invented and labelled, because the abstract reports outcomes, not per-code qualities.
+
+## What It Costs, and What It Does Not Prove
+
+The honest version has edges:
+
+- **ImageNet, 256 by 256.** That is the setting named in the abstract, with FVQ and IBQ as the tokenizers whose quantizer was replaced, and GEAR for joint training. The abstract does not claim the same margins at other resolutions, on other data, or inside other tokenizer families.
+- **Every codebook size tested, sizes not stated here.** rFID falls at every codebook size the authors test, and class-conditional autoregressive models trained on PPVQ tokens reach lower gFID. The abstract does not give the sizes or the rFID and gFID values, so this entry does not invent them. The one quantified margin is the joint-training result: 18 to 30% lower gFID than IBQ.
+- **Every code in use is a training claim, not a quality claim.** A code can be used and still be mediocre. What PPVQ removes is the excuse that a code never received a signal. Whether full utilisation is what drives the gFID gain, or whether the aligned gradient does, the abstract does not separate.
+- **The kernel width is now a design choice.** How far the reconstruction gradient reaches across the codebook decides how many codes learn from each feature. Too narrow and you are back to training the winner. Too wide and distant codes get dragged by features they will never serve. The simulation's kernel width slider exists to make that trade-off visible.
+
+None of that rescues the auxiliary losses. It relocates the tuning: from weighting two proxy losses against the real one, to choosing how widely the real gradient is shared.
+
+## Results
+
+All numbers below are from the paper's abstract:
+
+| Claim | Number |
+|---|---|
+| Setting | ImageNet, 256 by 256 |
+| Quantizer swap | FVQ and IBQ with PPVQ: lower rFID at every codebook size tested |
+| Downstream generation | Class-conditional autoregressive models on PPVQ tokens: lower gFID |
+| Joint training with GEAR | **18 to 30% lower gFID** than IBQ |
+| Codebook utilisation | Every code kept in use |
+| Auxiliary losses | Removed: reconstruction loss is the only training signal for every code |
+| Gradient alignment finding | Codebook loss poorly aligned with reconstruction; commitment loss opposes it for most encoder features |
+
+One row carries the argument. The commitment loss, a standard component with a sensible name, pushes against reconstruction for most features. That is not a tuning problem. That is a sign error in the training signal, hiding inside a loss everyone assumed was helping.
+
+## Implementation Sketch: Route the Real Gradient
+
+The sketch below is the shape of the mechanism, not the authors' code:
+
+```python
+def ppvq_update(feature, codebook, recon_grad, sigma, step):
+    """Pull useful codes in, push harmful codes away.
+
+    Every code gets a Gaussian-kernel weight from its distance
+    to the encoder feature. The reconstruction gradient, not a
+    proximity proxy, decides the direction: pull when selecting
+    the code would lower the loss, push when it would not.
+    No codebook loss. No commitment loss.
+    """
+    weights = gaussian_kernel(distance(feature, codebook), sigma)
+    for code, weight in zip(codebook, weights):
+        direction = pull_or_push(code, feature, recon_grad)
+        code.move(direction, step * weight)
+```
+
+The boring part is the point. No extra loss terms to weight, no dead-code revival heuristic bolted on afterwards. One objective, routed to every parameter it is supposed to train, with a sign that comes from the objective itself.
+
+## Where This Sits
+
+PaperLens has covered quantization from the representation side in [TurboQuant and PolarQuant](/idea/turboquant-polarquant/): rotate a vector first, then a naive quantizer becomes near-optimal, and a KV cache shrinks to a few bits per channel. PPVQ asks the prior question for a learned codebook. Not how few bits a vector needs, but how the discrete vocabulary itself should learn when the choice that defines it blocks the gradient. TurboQuant fixes the geometry before quantizing. PPVQ fixes the signal after choosing.
+
+Both entries make the same underlying move. The naive version of quantization fails for a structural reason, outliers in one case, a blocked and misrouted gradient in the other, and the fix is to change the structure rather than tune harder inside it.
+
+Before you add another auxiliary loss, check its angle against the loss you actually care about. If the proxy points the other way, no weight you tune will save it. Route the real gradient, and let it pull and push.

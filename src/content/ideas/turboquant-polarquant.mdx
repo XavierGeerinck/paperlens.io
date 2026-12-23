@@ -139,3 +139,5 @@ TurboQuant and PolarQuant sit inside a broader 2024–2025 trend: *geometry-firs
 The practical upshot: near-lossless quantization is a *solved problem* for data that can be rotated into isotropy. The remaining open question is which classes of real embeddings fail this assumption — and so far, KV caches do not seem to be among them.
 
 See also [AuthorityKV](/idea/authoritykv/): quantization asks how few bits a cached vector needs, while AuthorityKV asks which tokens may leave the cache at all, because score-based eviction can reverse instruction authority.
+
+See also [PPVQ](/idea/ppvq/): TurboQuant asks how to represent a cached vector with fewer bits, while Pull-Push Vector Quantization asks how a discrete codebook should learn at all when the nearest-code choice blocks the reconstruction gradient.
