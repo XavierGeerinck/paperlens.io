@@ -1,0 +1,135 @@
+---
+title: "Delta3R: Write the Difference, Not the Frame"
+subtitle: "Delta3R updates a fixed-size scene state with Frame-wise Delta Attention, cutting module peak memory by about 40% versus token-wise KDA."
+claim: "Write the difference each frame makes, not the frame itself."
+topic: models
+date: 2026-12-21
+status: RESEARCH
+category: paper
+impact: "About 40% lower module-level peak memory than token-wise KDA, with AUC@30 up 2.6 points on SpatialBench Dense"
+readTime: "6m"
+tags:
+  - Delta3R
+  - Frame-wise Delta Attention
+  - Streaming 3D Reconstruction
+  - Delta Rule
+  - Recurrent Memory
+  - Camera Pose
+  - SpatialBench Dense
+coverImage: /covers/delta3r.jpg
+simulation: Delta3R
+pdfUrl: https://arxiv.org/pdf/2612.31363
+webUrl: https://dekuliutesla.github.io/delta3r.github.io/
+featured: false
+---
+
+## Executive Summary
+
+The comforting theory of streaming 3D reconstruction is that memory is a storage problem. Keep more frames, attend over more tokens, and the scene estimate gets better. The cost is just engineering.
+
+Yang Liu and co-authors ([arXiv:2612.31363](https://arxiv.org/abs/2612.31363)) start from the opposite end. A video stream has no natural end, so per-frame computation and memory have to stay bounded while long-range and short-range geometric evidence both survive, and error must not accumulate over long sequences. An ever-growing cache fails that contract by construction.
+
+**Delta3R** keeps a **fixed-size recurrent state** and updates it with **Frame-wise Delta Attention (FDA)**: all tokens in an incoming frame jointly write to the state, with content-adaptive write strengths. The frame is not added on top of what the state already holds. The update is a delta rule, so what gets written is shaped by the difference between the new observation and the stored one. Equipped with a bespoke chunkwise update implementation, FDA reduces module-level peak memory by **approximately 40%** compared with token-wise KDA. On the extended SpatialBench Dense benchmark, covering **119 scenes from 16 datasets**, Direct Mode surpasses competing streaming and optimization-based methods in AUC@30, depth accuracy, and point-cloud F-Score, improving them by **2.6, 9.7, and 4.6 percentage points** respectively over the strongest competing result for each metric.
+
+The lesson is not that 3D reconstruction needed a better cache. It is that a state you cannot afford to grow has to learn what to overwrite, and overwriting the difference is a different operation from accumulating the observation.
+
+## The Problem: A Stream Does Not End
+
+Streaming 3D reconstruction recovers camera poses and scene geometry online from a video stream. Each new frame has to be placed against everything seen so far, and the output has to arrive while the stream continues.
+
+That creates three constraints that pull against each other:
+
+- **Bounded memory.** The state cannot grow with sequence length, or a long enough stream breaks the budget no matter how good the geometry is.
+- **Bounded per-frame computation.** Each frame costs what it costs. A method whose per-frame work rises with history is a batch method wearing a streaming costume.
+- **Two ranges of evidence.** Local correspondence between neighbouring frames and long-range consistency across the whole sequence both matter, and a state that keeps one tends to smear the other.
+
+Add error accumulation and the failure mode is clear. Small pose and geometry errors compound, the state drifts, and later frames get placed against a scene that no longer matches the earlier ones. So the real question is not how much history to keep. The real question is what operation a fixed-size state should perform when a new frame disagrees with it.
+
+## The Mechanism: Frame-wise Delta Attention
+
+Delta3R is built around one update rule, with supporting pieces around it:
+
+- **Fixed-size recurrent state.** The scene memory does not grow with the stream. That is the contract everything else serves.
+- **Joint frame-wise write.** FDA updates the state using **all tokens in an incoming frame together**, rather than writing token by token. Tokens inside one frame can interact bidirectionally, while causality across frames is preserved: a frame never sees its future.
+- **Content-adaptive write strengths.** How strongly a token writes depends on its content, so the state is not overwritten uniformly by every observation.
+- **Chunkwise update implementation.** The bespoke implementation is where the measured memory saving lands: approximately 40% lower module-level peak memory than token-wise KDA.
+- **Anchored sliding-window attention.** Local correspondence gets its own path beside the recurrent memory, instead of forcing the fixed-size state to carry fine local matching as well.
+- **Camera supervision and pose refinement.** Intermediate camera supervision and residual relative pose refinement support geometric feature learning and trajectory estimation.
+
+```mermaid
+flowchart LR
+    F["Incoming frame<br/>all tokens"] --> W["Frame-wise Delta Attention<br/>joint write, adaptive strengths"]
+    S["Fixed-size<br/>recurrent state"] --> W
+    W --> S2["Updated state<br/>same size"]
+    F --> A["Anchored sliding-window<br/>attention"]
+    A --> O["Camera pose and<br/>scene geometry"]
+    S2 --> O
+    F -.-> C["Growing cache<br/>memory rises with stream"]
+    C -.-> O
+    style W fill:#4cc764,stroke:#4cc764,color:#000
+    style C fill:#ff5c4d,stroke:#ff5c4d,color:#000
+```
+
+The delta is the load-bearing half. An additive write treats a re-observation of the same surface as new evidence to stack on the old. A delta write treats it as a correction: read what the state holds, write the difference, scaled by how much this content should move it. Revisiting a place then fuses observations instead of double-counting them, which is exactly the situation a camera creates every time it looks back.
+
+The simulation below is a toy of that write rule, not a reconstruction model. It keeps a small fixed-size state of scene slots, sends a stream of illustrative frame observations at them, and compares three ways to write: additive accumulation, a delta write with an adjustable strength, and a growing cache whose memory rises with every frame. The arithmetic is exact given those assumptions. The observation values are invented and labelled, because the abstract reports benchmark outcomes, not per-slot state values.
+
+## What It Costs, and What It Does Not Prove
+
+The honest version has edges:
+
+- **Module-level peak memory, not whole-system memory.** The approximately 40% reduction is measured at module level against token-wise KDA, with the authors' chunkwise implementation. The abstract does not state end-to-end memory, latency, or throughput, so this entry does not invent them.
+- **One benchmark, stated plainly.** The headline comparison is the extended SpatialBench Dense benchmark: 119 scenes from 16 datasets, Direct Mode, against competing streaming and optimization-based methods. The margins are 2.6 points of AUC@30, 9.7 points of depth accuracy, and 4.6 points of point-cloud F-Score over the strongest competing result for each metric. The abstract does not give the absolute scores, so they are not reconstructed here.
+- **FDA is not the whole system.** Anchored sliding-window attention, intermediate camera supervision, and residual relative pose refinement are all part of the result. The abstract does not separate how much of the margin each piece carries, so crediting the delta rule alone would overstate it.
+- **Fixed size means forgetting is a design choice.** A bounded state must decide what a new frame may overwrite. Content-adaptive write strengths make that decision learned rather than scheduled, which is powerful and also where the failure modes will hide: write too strongly and stable geometry gets churned, write too weakly and drift never gets corrected. The simulation's write-strength slider exists to make that trade-off visible.
+
+None of that weakens the central move. It locates it: the win comes from changing the write operation and its implementation together, not from a larger state.
+
+## Results
+
+All numbers below are from the paper's abstract:
+
+| Claim | Number |
+|---|---|
+| State | Fixed-size recurrent state, updated frame by frame |
+| Update | Frame-wise Delta Attention: all tokens in a frame write jointly, content-adaptive write strengths |
+| Causality | Bidirectional interaction within a frame, causal across frames |
+| Module-level peak memory | **Approximately 40% lower** than token-wise KDA, with the chunkwise update implementation |
+| Benchmark | Extended SpatialBench Dense, 119 scenes from 16 datasets |
+| AUC@30 | **+2.6 percentage points** over the strongest competing result |
+| Depth accuracy | **+9.7 percentage points** over the strongest competing result |
+| Point-cloud F-Score | **+4.6 percentage points** over the strongest competing result |
+| Mode | Direct Mode, against streaming and optimization-based methods |
+
+One row carries the argument. The depth accuracy margin is the largest of the three, and depth is where a drifting state shows up first. A memory rule that fuses re-observations instead of stacking them should show its value exactly there.
+
+## Implementation Sketch: Read, Subtract, Write
+
+The sketch below is the shape of the mechanism, not the authors' code:
+
+```python
+def frame_write(state, frame_tokens):
+    """Update a fixed-size scene state with one whole frame.
+
+    All tokens write jointly, so tokens in the same frame see
+    each other, while no token sees a future frame. Each write
+    is a delta: the difference between the observation and what
+    the state already holds, scaled by a content-adaptive
+    strength. The state size never changes.
+    """
+    for token in frame_tokens:
+        slot = address(state, token)
+        strength = write_strength(token)  # content-adaptive
+        state[slot] += strength * (token.value - state[slot])
+    return state
+```
+
+The boring part is the point. No cache to prune, no keyframe policy to tune against sequence length. One bounded state, one write rule, and a local attention window for the correspondence the state should not have to carry.
+
+## Where This Sits
+
+PaperLens has covered the delta operator from the depth side in [Deep Delta Learning](/idea/deepmind-deep-delta/): replace the additive residual shortcut with a gated geometric transformation that can erase or reflect instead of only adding. Delta3R takes the same suspicion of pure addition and applies it to memory over time. Deep Delta Learning asks what a layer should do to the state it inherits from the layer below. Delta3R asks what a scene state should do when a new frame contradicts the geometry it already holds.
+
+Both entries make the same underlying move. Addition is the default because it is stable and easy, and in both cases it quietly accumulates what should have been corrected. The fix is not a bigger container. It is a write that knows what is already there.
+
+Before you grow the cache, check what your state does on a revisit. If seeing the same surface twice counts it twice, no budget fixes that. Write the difference, not the frame.

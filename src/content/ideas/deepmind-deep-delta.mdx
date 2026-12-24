@@ -91,3 +91,5 @@ v: [0.5, 0.5]
 The paper reveals a "structural homology" between this depth-wise update and the **Delta Rule** used in fast associative memories (like DeltaNet). In DDL, the hidden state activations $X_l$ act like a "memory" that is updated as information flows deeper into the network.
 
 Instead of just accumulating features (which can lead to noisy "residual accumulation"), the DDL block uses the subtractive term $(v - k^\top X_l)$ to selectively "clean" or reorient specific feature subspaces layer-by-layer.
+
+The same delta move, read as memory rather than depth, is the core of [Delta3R](/idea/delta3r/): a fixed-size scene state for streaming 3D reconstruction that writes the difference between what it stores and what a new frame observes, instead of adding the frame on top.
