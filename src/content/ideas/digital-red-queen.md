@@ -83,3 +83,7 @@ The beauty of Core War is its lightness; simulating thousands of cycles takes mi
 ### Related: When the Search Itself Gets Rewritten
 
 In Digital Red Queen the opponents change and the search loop stays the same. [Multivac-RSI](/idea/multivac-rsi/) changes the loop. When its search stops making progress, a second loop rewrites how the search is run. It also tries a version of the arms race, with one run making the tests harder while another solves them.
+
+### Related: When Beating Yourself Is Not Progress
+
+The rock, paper, scissors pattern among warriors is not unique to Core War. [AlphaGo and AlphaStar](/idea/alphago-alphastar-self-play/) shows the same thing in StarCraft II, where a player trained only against itself forgot how to beat its own past, and how a league of rivals built to find weaknesses got around it.

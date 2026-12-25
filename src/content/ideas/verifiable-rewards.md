@@ -97,3 +97,7 @@ def compute_reward(model_output, ground_truth):
 
 ### Feasibility & Analysis
 The beauty of RLVR is its efficiency. DeepSeek-R1-Zero proved that you don't even need Supervised Fine-Tuning (SFT) to start—the model can discover reasoning purely through RL if the rewards are verifiable. This shifts the bottleneck from human labor to compute power, allowing us to scale intelligence by simply letting models "think" longer during training.
+
+### Related: The Original Verifiable Reward
+
+Before language models had checkable answers, games did. A game says who won, and nobody has to give an opinion. [AlphaGo and AlphaStar](/idea/alphago-alphastar-self-play/) follows what that signal made possible, and where training on it alone left a blind spot.

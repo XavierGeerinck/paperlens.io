@@ -1,0 +1,219 @@
+---
+title: "AlphaGo and AlphaStar: Why Playing Yourself Is Not Always Enough"
+subtitle: "How AlphaGo learned Go from self-play, why the same trick goes in circles in StarCraft II, and how AlphaStar's league of exploiters got past it."
+claim: "Playing yourself is enough to master Go. In StarCraft, you forget how to beat your old self."
+topic: reasoning
+date: 2026-12-25
+status: RESEARCH
+category: deep-dive
+impact: "One idea behind two landmark systems, and the blind spot that later let a person beat top Go programs again"
+readTime: "12m"
+tags:
+  - AlphaGo
+  - AlphaStar
+  - AlphaGo Zero
+  - Self-Play
+  - League Training
+  - Reinforcement Learning
+  - Monte Carlo Tree Search
+  - Google DeepMind
+coverImage: /covers/alphago-alphastar-self-play.jpg
+simulation: SelfPlay
+pdfUrl: https://discovery.ucl.ac.uk/id/eprint/10045895/1/agz_unformatted_nature.pdf
+webUrl: https://deepmind.google/blog/alphastar-grandmaster-level-in-starcraft-ii-using-multi-agent-reinforcement-learning/
+featured: false
+---
+
+import AlgorithmBlock from "../../components/react/AlgorithmBlock";
+import TinyZeroFigure from "../../components/react/figures/TinyZeroFigure";
+import EloLadder from "../../components/react/figures/EloLadder";
+import MemoryFigure from "../../components/react/figures/MemoryFigure";
+import LeagueMap from "../../components/react/figures/LeagueMap";
+import HumanGames from "../../components/react/figures/HumanGames";
+
+## Executive Summary
+
+In 2017 a Go program started from random moves and played only against itself. Three days later it beat the version of AlphaGo that had defeated Lee Sedol, by 100 games to 0. No human game was ever shown to it.
+
+Two years later the same lab, DeepMind, took on StarCraft II. There, playing only against itself was not enough. The player kept improving, and at the same time forgot how to beat its own earlier versions.
+
+The difference is in the games. If being better at a game always means winning more, then beating yourself is progress. If every strategy has a counter, beating yourself can mean walking in a circle. AlphaStar got out of the circle with a **league**: a crowd of old versions, plus special opponents whose only job is to find weaknesses.
+
+There is a twist at the end. Years later, researchers showed that top Go programs had a blind spot of just this kind, and a person learned to use it.
+
+## The Problem: Who Do You Play When You Are the Best?
+
+A learner needs opponents near its own level. Too weak, and it learns nothing. Too strong, and it learns nothing either. A copy of itself is always exactly the right level, never gets tired, and improves at the same speed.
+
+That is **self-play**, and it only works under one condition. The new version has to be better in general, not just better against the last version. Rock, paper, scissors shows how that can fail. Paper beats rock, scissors beat paper, rock beats scissors. Every step is a win, and after three steps nothing has been gained.
+
+The simulation at the top has a slider for how much of a game is like that. At one end only skill counts. At the other, every style of play has a counter. Real games are a mixture, and a [DeepMind paper from 2020](https://arxiv.org/abs/2004.09468) argues that they tend to have the shape of a spinning top: skill runs upwards, and the circles run around it.
+
+## AlphaGo: Look Ahead, Then Learn From It
+
+The first [AlphaGo](https://doi.org/10.1038/nature16961) learned from 30 million positions out of human games, and only then improved by playing itself. AlphaGo Zero dropped the human games. It has two parts that feed each other.
+
+**A guess.** A neural network looks at the board and says which moves look promising and who is likely to win.
+
+**Looking ahead.** Before every move, the program explores 1,600 possible continuations, using the guess to decide which are worth a look. This is Monte Carlo tree search.
+
+Looking ahead usually gives a much better move than the guess alone. So the network is trained to guess what the search would have found. A better guess makes the next search better, which gives the network something better still to learn from.
+
+The loop fits on this page. Below is a complete miniature, for noughts and crosses. It knows the rules and nothing else.
+
+<TinyZeroFigure client:visible />
+
+Three things are worth trying:
+
+1. **Compare the two numbers before any training.** There are 487 ways to beat the untrained guess. Looking ahead cuts that to 54, with nothing learned yet.
+2. **Play 1,000 games, then try to win.** The guess has absorbed what the search kept finding. A draw is usually the best a person can get.
+3. **Switch off the odd moves.** The games look just as good, but the curve goes flat while there are still ways to beat it.
+
+The third one matters most. Playing only its favourite moves, the program soon stops meeting anything new. Positions it never visits, it never learns. In a test of 10 runs with 1,000 games each, 8 runs with odd moves ended with no way left to beat the look-ahead player. Without odd moves, only 1 did.
+
+AlphaGo Zero has the same safeguard. A quarter of the weight on its first move in every search is random noise, so that every move has a chance of being tried.
+
+## What Looking Ahead Is Worth
+
+At full size, the loop ran for 40 days and 29 million games. The authors then rated each version on the same scale.
+
+<EloLadder client:visible />
+
+The network on its own, with no looking ahead, comes out slightly below the AlphaGo that beat Fan Hui. With looking ahead, the same network is the strongest player in the table by far. The knowledge is in the network, but much of the strength is in taking time to check it.
+
+The learning curve was smooth. The authors note that it "did not suffer from the oscillations or catastrophic forgetting suggested in prior literature". In Go, at that point, playing yourself looked like a solved recipe.
+
+## AlphaStar: When Beating Yourself Goes in Circles
+
+StarCraft II is a different kind of game. Two players build armies in real time and cannot see what the other is doing. A fast attack beats a greedy opening, a solid defence beats the fast attack, and the greedy opening beats the solid defence. The [AlphaStar paper](https://doi.org/10.1038/s41586-019-1724-z) calls it "a vast space of cyclic, non-transitive strategies and counter-strategies".
+
+The team measured what self-play does there. They compared ways of choosing opponents, using two numbers: a rating against outside opponents, and the win rate against the player's own toughest past version, averaged over training.
+
+<MemoryFigure client:visible />
+
+Judged by the rating alone, playing only itself looks fine. It is 21 points behind the best mix. But against its toughest past self it wins 46% of the time, where the mix wins 71%. DeepMind's [own description](https://deepmind.google/blog/alphastar-grandmaster-level-in-starcraft-ii-using-multi-agent-reinforcement-learning/) is that such an agent may end up "chasing its tail".
+
+Playing the whole past equally is no answer either. Nothing is forgotten, but most games are against players it already beats, and those teach it very little.
+
+## What the Simulation at the Top Shows
+
+The towers turn this into something visible. Height is skill, and the side of the tower is style. All three players learn by the same rule. Only their opponents differ. These are averages over 100 random starts:
+
+| Rock, paper, scissors in the game | 0% | 50% | 100% |
+|---|---|---|---|
+| **Only itself:** skill reached | **25** | 22 | 14 |
+| Wins against its toughest past self | 65% | 82% | 22% |
+| Wins against a perfect counter | 50% | 12% | 2% |
+| **League:** skill reached | 22 | 22 | **22** |
+| Wins against its toughest past self | 64% | 64% | 64% |
+| Wins against a perfect counter | 50% | 44% | 40% |
+
+**At 0%, playing only itself wins.** There is nothing to forget, so games against the past are wasted time.
+
+**At 100%, it goes in circles.** It spends its effort on switching styles, falls behind, and loses to its own past. Seen from above, the spiral is a ring.
+
+**The middle is the dangerous part.** At 50%, playing only itself reaches the same skill as the league and beats every one of its old versions. Every check it can run on itself looks good. Yet an equally skilled opponent with the right style would beat it 88% of the time.
+
+This is a toy with invented numbers, and neither Go nor StarCraft is played in it. It shows how the mechanism works, not how large the effect is in a real game. The towers are also equally wide all the way up, where the spinning-top paper expects real games to narrow towards the top.
+
+## The Solution: A League With Exploiters
+
+AlphaStar's league has three kinds of player. They all learn the same way and differ in whom they play, when a frozen copy joins the past players, and whether they start again.
+
+<LeagueMap client:visible />
+
+The exploiters are the unusual part. DeepMind's insight was that "playing to win is insufficient". A main exploiter does not try to be a good player. It looks for one thing the main agent cannot handle, and wins with that until the main agent learns to deal with it. Then it starts from scratch and looks for the next one.
+
+The main agent also does not pick its past opponents at random. It plays most often against those it still loses to:
+
+<AlgorithmBlock
+  client:only="react"
+  title="Choosing the next opponent"
+  inputs={["the past players", "how often the main agent beats each one"]}
+  outputs={["how often to play each of them next"]}
+  steps={[
+    "Look up the win rate against every past player",
+    "Turn each into a weight: the more often it loses, the higher the weight",
+    "Share out the games in proportion to the weights",
+    "Play, learn, and measure the win rates again"
+  ]}
+  executor="matchmaking"
+  initialState={{
+    before: { "Early version": 1.0, "Recent version": 0.7, "Exploiter": 0.3 },
+    later: { "Early version": 1.0, "Recent version": 0.7, "Exploiter": 0.75 }
+  }}
+/>
+
+In the small test setup, adding both kinds of exploiter took the main agent's rating from 1,540 to 1,824. The whole league, played against the others, went from 6% to 62% on the paper's measure of how hard it is to exploit.
+
+The payoff table shows it from another side. Among the final league's Protoss players there were around 3,000,000 rock-paper-scissors cycles that involve an exploiter. Only about 200 involve main agents alone. The circles did not disappear. They were moved out to the exploiters, so the main agents could climb.
+
+The simulation agrees on the direction. With exploiters switched off, its league becomes about as easy to counter as the player that only plays itself.
+
+## Did It Still Need People?
+
+AlphaGo Zero did better without human games. AlphaStar did not come close to managing without them.
+
+<HumanGames client:visible />
+
+The reason is the size of the search. Each step in StarCraft offers around 10<sup>26</sup> possible actions, and a game takes thousands of steps. Stumbling upon a working air force by accident is close to impossible, and a half-working one loses. So AlphaStar starts by copying human replays, and is penalised for drifting too far from them.
+
+With all of it together, the final agents reached Grandmaster level with all three races on the official European server, above 99.8% of ranked players. The version that had only copied humans was above 84%.
+
+## The Twist: Go Had a Blind Spot Too
+
+For years the story ended there, with Go as the easy case. Then in 2022 a group of researchers trained an exploiter against [KataGo](https://arxiv.org/abs/2211.00241), one of the strongest Go programs, which learns by self-play in the AlphaZero style.
+
+- The exploiter won **more than 97%** of games against KataGo at superhuman settings.
+- It used less than 14% of the computing power that went into KataGo.
+- It is a poor Go player. It loses to human amateurs.
+
+It works by luring KataGo into building a group of stones in a ring, which the program wrongly believes is safe. This is the middle of the slider: strong by every normal measure, with a hole that self-play had never walked into.
+
+The trick could also be learned by people. One of the authors, a Go expert, studied the exploiter's games and then won **14 of 15** against the strongest bot on a public Go server, with no computer help. They even won after giving it nine free moves at the start.
+
+Fixing it has turned out to be hard. A [follow-up study](https://arxiv.org/abs/2406.12843) tried three defences, including repeated rounds of training against new exploiters. Some of them stopped the attacks that were already known. None held up against a freshly trained attacker.
+
+KataGo is not AlphaGo, and AlphaGo Zero was never released, so nobody has run this test on it. What the result shows is that this way of training can leave such a hole, and that a smooth learning curve does not reveal it.
+
+## Implementation: Matchmaking in a Few Lines
+
+This is the rule for picking past opponents, as the paper gives it. The power of 2 is the choice made for the simulation; the paper leaves it as a setting.
+
+```python
+def matchmaking(win_rates, power=2):
+    """How often to play each past opponent, given how often we beat it."""
+    weights = {who: (1 - rate) ** power for who, rate in win_rates.items()}
+    total = sum(weights.values())
+    if total == 0:                      # beats everyone: play all equally
+        return {who: 1 / len(weights) for who in weights}
+    return {who: w / total for who, w in weights.items()}
+
+
+shares = matchmaking({"early version": 1.0, "recent version": 0.7, "exploiter": 0.3})
+for who, share in shares.items():
+    print(f"{who:15s} {share:.0%}")
+
+# early version   0%
+# recent version  16%
+# exploiter       84%
+```
+
+An opponent that is always beaten gets no games at all. That one line is the difference between remembering the past and being stuck in it.
+
+## Feasibility: What It Cost, and What Is Not Known
+
+- **A league is expensive.** AlphaStar trained 12 players side by side for 44 days, each on 32 of Google's third-generation TPUs. AlphaGo Zero is a single player.
+- **The comparisons are small-scale.** The figures on opponents and human games come from shorter runs on one map with one race. The full system was not rerun with parts removed.
+- **Nobody tested whether people could learn to beat it.** AlphaStar played under anonymous accounts, so opponents did not know what they were facing. The authors say this does "not directly measure AlphaStar's susceptibility to exploitation under repeated play". Given what happened in Go, this is the open question.
+- **It played on fair but not identical terms.** Its actions per minute were capped and it saw the map through a camera, with limits agreed with a professional player.
+
+## Where This Fits
+
+The first AlphaGo already had a small version of this idea. In 2016 it practised against a random pick from its own past versions, to avoid "overfitting to the current policy". AlphaStar turned that detail into the main design.
+
+[Digital Red Queen](/idea/digital-red-queen/) meets the same circles in another game, where programs that fight in computer memory fall into their own rock, paper, scissors. [Multivac-RSI](/idea/multivac-rsi/) is about systems that rewrite how they improve. AlphaGo Zero does not do that, since its training recipe never changes. But it does share the gate: a new network only took over after winning more than 55% of 400 games against the old one.
+
+The part that travelled furthest is the clean signal. A game says who won, with no opinion involved, and [verifiable rewards](/idea/verifiable-rewards/) bring that to language models. DeepMind [says](https://deepmind.google/blog/10-years-of-alphago/) its latest Gemini models use some of the techniques from AlphaGo and AlphaZero.
+
+The lesson for anything that is tested mostly against itself is short. A system that passes all its own checks has shown that it can beat what it already knows. To find out what it does not know, something has to be trained to make it lose.

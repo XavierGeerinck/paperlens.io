@@ -635,6 +635,40 @@ executors["nested-loop"] = async function* (initialState) {
 	};
 };
 
+// prioritised matchmaking from the AlphaStar paper (Vinyals et al. 2019), with the weight (1 - win rate) squared
+executors["matchmaking"] = async function* (initialState) {
+	const { before, later } = initialState as Record<"before" | "later", Record<string, number>>;
+	const percent = (v: number) => `${Math.round(v * 100)}%`;
+	const show = (row: Record<string, number>, as: (v: number) => string) =>
+		Object.fromEntries(Object.entries(row).map(([who, v]) => [who, as(v)]));
+	const weigh = (row: Record<string, number>) => Object.fromEntries(Object.entries(row).map(([who, v]) => [who, (1 - v) ** 2]));
+	const share = (row: Record<string, number>) => {
+		const weights = weigh(row);
+		const total = Object.values(weights).reduce((a, b) => a + b, 0);
+		return Object.fromEntries(Object.entries(weights).map(([who, w]) => [who, w / total]));
+	};
+	yield {
+		step: 1,
+		state: show(before, (v) => `beaten ${percent(v)} of the time`),
+		description: "Three past players. The exploiter has found something the main agent cannot handle.",
+	};
+	yield {
+		step: 2,
+		state: show(weigh(before), (v) => `weight ${v.toFixed(2)}`),
+		description: "The share of games lost, multiplied by itself. An opponent that is always beaten gets zero.",
+	};
+	yield {
+		step: 3,
+		state: show(share(before), (v) => `${percent(v)} of the games`),
+		description: "Most games now go to the opponent that hurts most.",
+	};
+	yield {
+		step: 4,
+		state: show(share(later), (v) => `${percent(v)} of the games`),
+		description: `After practice, the exploiter is beaten ${percent(later.Exploiter)} of the time. The attention moves on by itself.`,
+	};
+};
+
 // Helper function to render LaTeX inline math
 function renderMath(text: string): string {
 	return text.replace(/\$([^$]+)\$/g, (_, math) => {

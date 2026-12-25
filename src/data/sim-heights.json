@@ -9,6 +9,10 @@
       "lg": 875,
       "sm": 770
     },
+    "alphago-alphastar-self-play": {
+      "lg": 928,
+      "sm": 1437
+    },
     "asahi-m1n1": {
       "lg": 806,
       "sm": 1445
