@@ -114,3 +114,7 @@ The MPC-style planning loop sketched in our [Control-Theoretic Imperative](https
 The wider implication ties to the [DreamZero](https://paperlens.io/idea/dreamzero-world-action-models/) thesis: a world model is more useful as a *cheap simulator inside a planner* than as a high-fidelity pixel generator. LeWM is the first paper to show that the cheap simulator can also be *easy to train*. If the JEPA training recipe stays this simple as the architectures scale up, the path to agent-grade world models gets noticeably shorter.
 
 The remaining open question is whether the Gaussian assumption holds at scale. For natural-image latents at the dimensionality this paper studies, the empirical moments do appear to settle into something Gaussian-like; whether that continues to work at 1024-dim latents on internet-scale video is the next experiment. The simulation below is designed to make the failure mode (collapse) and the fix (Gaussian moment matching) visible enough that you can build intuition for where the assumption might break first.
+
+## Related
+
+The same regularizer is at the centre of a later debate. [Platonic Representation Hypothesis: What the JEPA Proof Shows](/idea/platonic-representation-hypothesis-jepa/) covers a theorem on when two JEPAs learn the same representation, and why Gaussian matching can get in its way.

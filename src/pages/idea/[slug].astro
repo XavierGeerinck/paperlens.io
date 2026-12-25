@@ -69,9 +69,10 @@ const breadcrumbs = [
 
 /**
  * KaTeX ships ~24KB of render-blocking CSS. remark-math only fires on `$…$` or
- * `$$…$$`, so the stylesheet is loaded for the entries that actually have math.
+ * `$$…$$`, and ExpandableMath renders its own, so the stylesheet is loaded for the
+ * entries that actually have math.
  */
-const hasMath = /\$\$[\s\S]+?\$\$|(?<![\\$])\$[^$\n]+\$/.test(entry.body);
+const hasMath = /<ExpandableMath\b|\$\$[\s\S]+?\$\$|(?<![\\$])\$[^$\n]+\$/.test(entry.body);
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 

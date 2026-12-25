@@ -1,0 +1,252 @@
+---
+title: "Platonic Representation Hypothesis: What the JEPA Proof Shows"
+subtitle: "When do an image AI and a text AI learn the same map of the world? LeCun and Balestriero's theorem, tried out live, and where it stops."
+claim: "Two AIs that never met can draw the same map of the world, turned a different way."
+topic: models
+date: 2026-12-25
+status: RESEARCH
+category: paper
+impact: "A 109M-parameter text model agrees with an image model more than language models 660 times its size"
+readTime: "12m"
+tags:
+  - Platonic Representation Hypothesis
+  - JEPA
+  - LeJEPA
+  - Yann LeCun
+  - Randall Balestriero
+  - Good Views
+  - Next-Token Prediction
+  - DINOv2
+  - Representation Learning
+coverImage: /covers/platonic-representation-hypothesis-jepa.jpg
+simulation: PlatonicMaps
+pdfUrl: https://arxiv.org/pdf/2610.39302
+githubUrl: https://github.com/galilai-group/prh-proof
+webUrl: https://huggingface.co/spaces/galilai-group/prh_demo
+featured: false
+---
+
+import AlgorithmBlock from "../../components/react/AlgorithmBlock";
+import ExpandableMath from "../../components/react/ExpandableMath";
+import ViewsFigure from "../../components/react/figures/ViewsFigure";
+import SamplesFigure from "../../components/react/figures/SamplesFigure";
+import SizeFigure from "../../components/react/figures/SizeFigure";
+import SameSceneFigure from "../../components/react/figures/SameSceneFigure";
+
+## Executive Summary
+
+One AI learns only from photos. Another learns only from captions. They never see each other's data. A theorem by Randall Balestriero and Yann LeCun says they can still end up with the same map of the world, and that one turn is enough to lay the first over the second.
+
+The condition is about practice, not size. Each AI learns from pairs of things that belong together. The two halves have to be separate observations of the scene, such as captions by two different people. The paper calls these **good views**. Two pieces of one caption will not do. Neither will guessing the next word, which is how language models learn.
+
+The experiments point the same way. A small text model trained on good views agrees with an image model more than language models up to 660 times its size.
+
+The proof itself reaches less far than the headline. It covers an idealised world, and two follow-up papers have already found places where it says nothing. Both parts of the story are below, and both can be tried.
+
+## The Problem: What Is the Platonic Representation Hypothesis?
+
+A trained AI turns everything it sees into a long list of numbers. That list works like a position on a map. Things the model treats as similar sit close together, and unrelated things sit far apart.
+
+In 2024, [Huh, Cheung, Wang and Isola](https://arxiv.org/abs/2405.07987) noticed something odd about these maps. As image models and language models get bigger, they come to agree on what is close to what, even though one saw only images and the other only text. The authors suggested that all of them are closing in on one shared picture of reality. They named it after Plato, who described prisoners in a cave who see only shadows on a wall and have to guess at the solid things that cast them.
+
+That was an observation, not an explanation. It did not say when two models will agree, or how to make them. The only known lever was more scale.
+
+It also helps to know how small the agreement is. The usual test takes 1,024 images with their captions, and looks up each item's ten nearest neighbours on both maps. A score of 1 would mean the same neighbours everywhere. Chance is .01. The headline score of this paper is .184, or fewer than two neighbours in ten. Real models share part of a map, not all of it.
+
+## Good Views and Bad Views
+
+The new paper is about a family of models called [JEPA](/idea/jepa-world-models/), short for joint-embedding predictive architecture. A JEPA learns from pairs. It places the two halves of a pair close together, while keeping the map as a whole spread out.
+
+So everything depends on what counts as a pair.
+
+<ViewsFigure client:visible />
+
+Every photo and every caption carries two things: the scene, and an accident of how it was recorded. For a photo that is the camera angle and the light. For a caption it is the choice of words. The paper calls the second part **nuisance**, because no other kind of data can confirm it. No photo shows which synonym somebody picked.
+
+Two captions by different people share the scene and nothing else. Two pieces of one caption share the wording as well, so the model spends part of its map on it. That part can never line up with a map made from photos.
+
+## The Platonic Representation Theorem, as a Toy
+
+The simulation at the top builds the smallest world in which this can be watched. There are 20 scenes. Each is related to three others, and the pattern of relations is that of the corners of a dodecahedron, one of the five Platonic solids. Neither AI is told this. Both start from random dots and only ever see pairs.
+
+Each round of training has two moves: pull the halves of every pair together, then spread the map out again.
+
+<ExpandableMath
+  client:visible
+  equation="\min_f \; \mathbb{E}\,\lVert f(x) - f(x') \rVert^2 \quad \text{while} \quad \mathbb{E}[f] = 0, \;\; \mathbb{E}[f f^{\top}] = I"
+  explanation="Put the two halves of a pair as close together as possible. At the same time, keep the map centred and equally spread in every direction, so that it cannot cheat by putting everything in one place."
+  example={{
+    description: "Two dots in a map with one direction, before and after pulling them halfway together:",
+    values: { "f(x)": "1.0", "f(x')": "0.2" },
+    result: "(1.0 - 0.2)^2 = 0.64 \\;\\rightarrow\\; (0.8 - 0.4)^2 = 0.16"
+  }}
+  terms={[
+    { symbol: "f", name: "The AI", meaning: "Turns a photo or a caption into a position on its map" },
+    { symbol: "x, x'", name: "A pair", meaning: "Two things that belong together, such as two captions of one scene" },
+    { symbol: "\\mathbb{E}", name: "Average", meaning: "Taken over all pairs, or over all dots on the map" },
+    { symbol: "I", name: "The spread rule", meaning: "Every direction of the map is used equally, and no two directions say the same thing" }
+  ]}
+/>
+
+Nothing in this rule mentions which way is up. Turn a finished map and it is exactly as good as before. That is why two AIs with the same pairs find the same shape but not the same position, and why a single turn is all that separates them. The theorem says the same for any number of AIs and any kinds of data. If their pairs differ a little, a second theorem limits how far apart the maps can end up.
+
+These are results from 200 random starts:
+
+| Pairs for the text AI | Two people's captions | Pieces of one caption |
+|---|---|---|
+| Fit with the photo map, at the best turn | **100%** | 67% |
+| Part of the text map spent on the scene | **100%** | 67% |
+| Closest scenes that both maps agree on | **100%** | 50% |
+
+**With good views, both AIs rebuild the solid.** Press "Turn it yourself" and bring the three named scenes together. The other 17 follow, because three known pairs settle the turn in a map with three directions. The paper proves this too: a map with *k* directions needs *k* pairs.
+
+**With pieces, the text AI gets a shadow.** One of its three directions goes to who is writing. The solid has to fit into the two that are left, so it is squashed flat, once for every way of writing. This is Plato's cave quite literally, and no turn can bring the lost direction back. The paper proves this loss as a lower limit.
+
+**A shadow is still worth something.** In this small world, it is enough to tell the scenes apart. At the best turn, nearly every photo still has its own caption as the closest one. Bad views give a worse map, not a useless one.
+
+The same three moves, one at a time:
+
+<AlgorithmBlock
+  client:only="react"
+  title="Train two AIs apart, then line them up"
+  inputs={["pairs of photos for one AI", "pairs of captions for the other", "three photos with their captions"]}
+  outputs={["one turn that joins both maps"]}
+  steps={[
+    "Scatter the dots at random",
+    "Pull: move every dot towards the other halves of its pairs",
+    "Spread: stretch the map back to full size in every direction",
+    "Repeat steps 2 and 3, separately for each AI",
+    "Find the turn that brings the three known pairs together",
+    "Apply that one turn to the whole map"
+  ]}
+  executor="two-maps"
+  initialState={{ seed: 21, rounds: 40 }}
+/>
+
+The toy is much kinder than reality. Its world is tiny, its scenes are related in a perfectly regular way, and good views come out flawless. The paper measured the same quantity on real captions, for the 32 strongest directions of each map. The scene explains 80% of the good-view model, 66% of the one trained on pieces, and 61% of the one that guesses the next word. The order is as predicted. The good-view model is not at 100%.
+
+## Is Next-Token Prediction a Bad View?
+
+A language model reads the start of a text and guesses the next word. The paper shows that this training rule can be rewritten as a JEPA. The pair is a beginning and the word that follows it. Both come from one document, by one author, in one style.
+
+That fits the 2024 observation. If the pairs are poor, the scene only comes through by brute force, when enough documents happen to overlap. More data and bigger models would then help, slowly. The authors are careful here: the rewriting is proved, while the step from there to "language models align badly" is an argument that has to be tested.
+
+One test is telling. They gave the next-word model the good pairs, by letting it read two captions of the same photo in a row. It hardly helped. The number of photos that found their own caption first went from 118 to 137 out of 1,000, where the good-view model reaches 246. Having the right information in the text is not enough. The training rule has to use it as a pair.
+
+## 42 Times Fewer Samples, 660 Times Fewer Parameters
+
+To see whether this holds at scale, the authors trained text models on the descriptions of up to 940 million web images. The models never saw the images. All three recipes used the same texts and the same kind of network.
+
+<SamplesFigure client:visible />
+
+The gap between the recipes does not close with more data. At 900 million samples, the good-view model is at .184 and the next-word model at .111.
+
+The comparison with well-known language models is starker.
+
+<SizeFigure client:visible />
+
+Qwen2.5-72B has 660 times more parameters and read over 100 times more text. This says nothing about which model is more useful. A language model can write, reason and answer questions, and the small one can do none of that. The chart measures one thing only: how closely a text model's map resembles that of a model that has only seen images.
+
+## What One Turn Is Good For
+
+If two maps differ by a turn, models that were trained apart can be plugged together. The paper tries this in two ways.
+
+**Captions without training a network on captioned photos.** A writer model learns to turn positions on the text map back into sentences. Then a photo is placed on the image map, turned onto the text map, and read out. Only the turn is fitted on captioned photos, 30,000 of them. (The two maps have different numbers of directions, so it also drops some, which the proof does not cover.) On a standard test, COCO, the best version scores .838. Systems built on CLIP, whose image and text halves were trained together on 400 million captioned images, report up to .918.
+
+There is a neat check in the same experiment. Allow the map to stretch and bend as well as turn, and it does slightly better on photos from the collection it was fitted on. On photos from another collection, it does clearly worse. That is what one would expect if a turn is really all that is missing.
+
+**Lining up with no pairs at all.** If the two maps have the same shape, the shape itself should give the turn away. A method by [Schnaus and colleagues](https://arxiv.org/abs/2610.09411) searches for it using only unmatched photos and unmatched captions. The joined maps are then asked to name what is in a picture.
+
+| Text model | Right name in the top 5, out of 100 kinds of object | Right name first, out of 10 |
+|---|---|---|
+| Good views, 109M | **64.4%** | **86.0%** |
+| Qwen3-8B | 47.6% | 83.4% |
+| Pieces of one text, 109M | 46.7% | 78.1% |
+| Next word, 109M | 20.3% | 25.5% |
+| CLIP's text half, for reference | 68.7% | 84.0% |
+
+Pieces do quite well here, far better than the next word. So the paper's own results show two separate effects: one from better pairs, and one from training as a JEPA at all.
+
+## Does the Proof Cover the Experiments?
+
+Not directly, and the authors say so: "no experiment meets the hypotheses of Theorem 1 exactly". The theorem needs a finite world, observations that give away the whole scene, and a best map that is unique up to a turn. Real captions leave things out, and the real training rule is a different one.
+
+Within weeks, two papers looked at what happens at the edges.
+
+**The objection from identical scenes.** [Xin Li](https://arxiv.org/abs/2611.16182) points at the most natural reading of "two views of one scene". If every pair shows exactly one scene, and never two related ones, nothing tells the AI how scenes relate to each other. Any spread-out arrangement of the scenes then gets a perfect score. Two AIs can both be perfect and share nothing. The proof is not wrong, but one of its conditions can no longer be met, so it promises nothing.
+
+The toy shows this well. Move the slider away from zero:
+
+<SameSceneFigure client:visible />
+
+At 0%, both AIs have learned which captions belong together, and the scenes lie wherever they happened to start. The relations between scenes are what gives the map its shape. A few of them go a long way: with 2% of such pairs, 400 rounds bring the fit to 93%. That is also why good pairs in the simulation at the top join the same scene *or a related one*.
+
+This leads to a fair question. The real experiments pair captions of the same photo, so why do they work? A likely answer is that captions are vague. "A dog on a beach" fits thousands of photos, so pairs from one photo quietly connect many scenes, and a network treats similar sentences alike anyway. That is a plausible story, not part of the proof.
+
+**The objection from the real training rule.** The theorem is proved for a simplified way of keeping the map spread out. The experiments use LeJEPA, which asks for a bell-shaped spread instead. The authors leave open whether the theorem extends to it. [Anran Xu](https://arxiv.org/abs/2611.12137) built small worlds in which it does not. There, the best possible map keeps some nuisance even with good views, because that helps to get the bell shape right.
+
+Li's conclusion separates the two halves of the paper. The experiments "remain evidence for a controlled ordering of view quality". They do not show that the maps agree up to a turn because of the theorem. All three papers are preprints.
+
+## Implementation: The Argument in One Short Script
+
+This version uses one dot per scene and trains both AIs on good pairs. It prints how well two maps fit at the best turn, once with related scenes among the pairs and once without.
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(0)
+g = (1 + 5 ** 0.5) / 2
+
+# 20 scenes, related like the corners of a dodecahedron: three neighbours each
+corners = [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+for a in (-1 / g, 1 / g):
+    for b in (-g, g):
+        corners += [(0, a, b), (a, b, 0), (b, 0, a)]
+gap = np.linalg.norm(np.array(corners)[:, None] - np.array(corners), axis=2)
+related = (gap > 0) & (gap < 1.3)
+
+
+def learn(linked: float, rounds: int = 400) -> np.ndarray:
+    """One AI, from its own random start. `linked`: pairs that join two scenes."""
+    pull = (1 - linked) * np.eye(20) + linked * related / 3
+    h = rng.normal(size=(20, 3))
+    for _ in range(rounds):
+        h = pull @ h                                   # pull pairs together
+        h -= h.mean(axis=0)
+        u, _, vt = np.linalg.svd(h, full_matrices=False)
+        h = np.sqrt(20) * u @ vt                       # keep the map spread out
+    return h
+
+
+def fit(a: np.ndarray, b: np.ndarray) -> float:
+    """1 if one turn (or mirror image) lays b exactly on a."""
+    u, _, vt = np.linalg.svd(b.T @ a)                  # orthogonal Procrustes
+    return 1 - np.sum((a - b @ (u @ vt)) ** 2) / (6 * 20)
+
+
+def average(linked: float) -> float:
+    return np.mean([fit(learn(linked), learn(linked)) for _ in range(200)])
+
+
+print(f"60% of pairs join related scenes:  {average(0.6):.0%}")
+print(f"every pair is one scene, twice:    {average(0.0):.0%}")
+
+# 60% of pairs join related scenes:  100%
+# every pair is one scene, twice:    34%
+```
+
+The corners are only used to decide which scenes are related. The training never sees them, and finds them again. One detail is hidden in the word "turn": a mirror image fits the rule just as well, so the code allows one. In the simulation, mirrored starts are flipped beforehand, since nobody can drag a left hand into a right one.
+
+## Feasibility: What to Keep in Mind
+
+- **Good views have to come from somewhere.** They need several descriptions of the same thing. For the web images, two of the three texts were written by another AI that looks at the picture. Its eyes come from CLIP, which learned from captioned images. So some knowledge of images reached the text model through the back door. When the second text was a plain rewording of the first, the score at a smaller scale dropped from .107 to .060.
+- **The other recipes had the same help.** All three were trained on the same texts, so the gap between them does not come from there. The lead over Qwen and Llama does rely on these texts, as the authors say themselves.
+- **One setting matters a lot.** A fourth run of the big model, with the spread rule twice as strong, scored .121 instead of .184. The weaker setting was then chosen on the same benchmark that is reported. Averaged over all four runs the score is .168, still above every language model tested.
+- **The "42 times" is one comparison.** It sets two points with different training settings side by side, and no earlier stage of the next-word model was scored. Each good-view sample also contains three texts, so counted in words read, the saving is 14 times.
+- **Better alignment is not better language.** In a small controlled test, Xu found a JEPA that lined up better with the scene and was worse at predicting text. What counts as nuisance for a photo can be exactly what a writer needs.
+
+## Where This Fits
+
+[JEPA: The Architecture of Reasoning](/idea/jepa-world-models/) explains why these models predict meaning instead of pixels, and [LeWorldModel](/idea/leworldmodel-stable-jepa/) shows how a bell-shaped spread keeps one from collapsing to a point. This paper adds a reason to care which pairs they learn from. For a look inside a single map, [Mapping the Mind](/idea/mapping-the-mind/) picks out directions in a language model that stand for one idea each.
+
+The 2024 hypothesis suggested that models would meet if they grew large enough. The new work suggests a cheaper way: let two different observers describe the same thing, and learn what they agree on. How far that is a law, and how far a good recipe, is still being argued.

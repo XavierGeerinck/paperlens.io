@@ -89,3 +89,5 @@ flowchart LR
 ## Related
 
 [EchoWM: Enterable Omnimodal World Models with Unified Camera Intent](/idea/echowm-omnimodal-world-model/) covers a closely related mechanism.
+
+[Platonic Representation Hypothesis: What the JEPA Proof Shows](/idea/platonic-representation-hypothesis-jepa/) asks which pairs a JEPA should learn from, and when two of them end up with the same map of the world.

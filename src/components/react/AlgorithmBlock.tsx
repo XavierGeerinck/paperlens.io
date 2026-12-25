@@ -669,6 +669,51 @@ executors["matchmaking"] = async function* (initialState) {
 	};
 };
 
+// two AIs trained apart and lined up with three known pairs, run on the toy world of the Platonic entry
+executors["two-maps"] = async function* (initialState) {
+	const { bestTurn, learn, mismatch, NAMED, pairLoss, pull, scatter, spread } = await import("./simulations/PlatonicWorld");
+	const { seed, rounds } = initialState as { seed: number; rounds: number };
+	const start = scatter(seed);
+	const other = learn(seed + 1, "good", rounds);
+	const own = learn(seed, "good", rounds);
+	const apart = (map: typeof start) => pairLoss(map, "good").toFixed(2);
+	const size = (map: typeof start) => Math.sqrt(map.reduce((n, p) => n + p[0] ** 2 + p[1] ** 2 + p[2] ** 2, 0) / map.length).toFixed(2);
+	const percent = (v: number) => `${Math.round(Math.max(0, v) * 100)}%`;
+	const pulled = pull(start, "good");
+	yield {
+		step: 1,
+		state: { "Distance between pairs": apart(start), "Size of the map": size(start) },
+		description: "The dots of the text AI start anywhere. The image AI does the same, from its own random start.",
+	};
+	yield {
+		step: 2,
+		state: { "Size of the map": size(pulled) },
+		description: "Matching captions are closer now, but the whole map has shrunk. Pulling alone would end with every dot in one point.",
+	};
+	yield {
+		step: 3,
+		state: { "Distance between pairs": apart(spread(pulled)), "Size of the map": size(spread(pulled)) },
+		description: "Spreading the dots out again undoes the shrinking and keeps the new order.",
+	};
+	yield {
+		step: 4,
+		state: { "Distance between pairs": apart(own[rounds]), "Fit if left as they are": percent(1 - mismatch(other[rounds], own[rounds])) },
+		description: `After ${rounds} rounds the map no longer changes. Both AIs are finished, and their maps do not seem to match.`,
+	};
+	const three = NAMED.map((n) => n.scene);
+	const by = bestTurn(other[rounds], own[rounds], true, three);
+	yield {
+		step: 5,
+		state: { "Pairs used": NAMED.map((n) => n.name).join(", ") },
+		description: "In a map with three directions, three known pairs settle the turn. The rest of the pairs are kept aside.",
+	};
+	yield {
+		step: 6,
+		state: { "Fit after turning": percent(1 - mismatch(other[rounds], own[rounds], by)) },
+		description: "The other 17 scenes land on their partners as well, though nobody pointed them out.",
+	};
+};
+
 // Helper function to render LaTeX inline math
 function renderMath(text: string): string {
 	return text.replace(/\$([^$]+)\$/g, (_, math) => {

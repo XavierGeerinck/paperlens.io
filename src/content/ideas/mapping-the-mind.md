@@ -90,3 +90,7 @@ Training SAEs is computationally expensive because they are massive (often havin
 *   **Target**: Middle-layer residual streams.
 *   **Scaling**: OpenAI recently scaled SAEs to 16 million features on GPT-4.
 *   **Impact**: Essential for auditing "Black Box" models for hidden biases or dangerous capabilities.
+
+### Related
+
+The directions above belong to one model. [Platonic Representation Hypothesis](/idea/platonic-representation-hypothesis-jepa/) asks when two models that never met end up with the same map, so that one turn lines them up.
