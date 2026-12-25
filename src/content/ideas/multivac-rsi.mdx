@@ -1,0 +1,199 @@
+---
+title: "Multivac-RSI: General Recursive Self-Improvement, One Loop Inside Another"
+subtitle: "Multivac-RSI lets an AI rewrite its own search method while it runs. How the nested loops work, and what the evidence does and does not show."
+claim: "Three times the AI got stuck. Three times, changing how it searched set a new record."
+topic: models
+date: 2026-12-25
+status: RESEARCH
+category: paper
+impact: "After three rewrites of its own search method, the system would place 11th against 73 human teams in a routing contest"
+readTime: "10m"
+tags:
+  - Multivac-RSI
+  - Recursive Self-Improvement
+  - RSI
+  - AI Agents
+  - Self-Improvement
+  - Evolutionary Algorithms
+  - GEPA
+  - Shanghai AI Lab
+coverImage: /covers/multivac-rsi.jpg
+simulation: NestedLoops
+pdfUrl: https://arxiv.org/pdf/2612.39353
+githubUrl: https://github.com/biuboomc/Multivac-RSI
+featured: false
+---
+
+import AlgorithmBlock from "../../components/react/AlgorithmBlock";
+import LoopAnatomy from "../../components/react/figures/LoopAnatomy";
+import StallFigure from "../../components/react/figures/StallFigure";
+import PracticeVsTest from "../../components/react/figures/PracticeVsTest";
+
+## Executive Summary
+
+An AI was writing software for a network-routing contest, one attempt after another. Three times it stopped making progress. Each time, a supervising AI rewrote the way it was searching, and the very next attempt took the lead. After 72 attempts, its solver would place 11th against 73 human teams.
+
+The system is [Multivac-RSI](https://arxiv.org/abs/2612.39353), by Guanxu Chen and colleagues at Shanghai AI Laboratory, Shanghai Jiao Tong University and Fudan University. RSI stands for recursive self-improvement. The name comes from the computer in Isaac Asimov's story *The Last Question*, which keeps improving until it can answer anything.
+
+The idea is simple to state. One loop improves a piece of work. A second loop improves the first loop. Because both have the same shape, a third can go on top.
+
+The evidence is more mixed than the headline. On another task in the same paper, adding a second loop never helped in practice and in the final test at once. Both results are below.
+
+## The Problem: Better Work Is Not a Better Worker
+
+Most self-improving AI systems repeat a fixed recipe: try something, score it, keep the best, try again. The work gets better. The recipe stays the same.
+
+The authors draw a clear line here. In their words, improvement "becomes recursive only when the system modifies that procedure itself and applies the revision in subsequent rounds". Everything else is iteration.
+
+The difference shows when the recipe stops working. A search that only makes small safe changes will polish one idea for ever. It cannot conclude that small safe changes are the problem, because nothing in the recipe ever looks at the recipe.
+
+A good example of iteration is covered in [Ten Rules That Beat a Bigger Model](/idea/rsi-spacecraft-rendezvous/). There, one AI writes better and better rules for another, with strong results. But the way it writes rules never changes.
+
+## The Solution: One Loop, Six Positions, Any Depth
+
+Multivac-RSI describes every improvement method as the same round trip. **Observe** what has happened so far. **Change** something. **Experiment** to see if it helped. Between each pair there is a hand-over, where extra steps such as filtering can go. That makes six positions, and a method is defined by what it puts in each.
+
+<LoopAnatomy client:visible />
+
+The first option is the important one. If a whole loop can sit where a single edit would go, then nesting needs no special machinery. The upper loop reads the lower loop's history, and what it edits is the lower loop's method.
+
+In the routing run, three loops were stacked:
+
+```mermaid
+flowchart TB
+    L2["Top loop<br/>improves how the middle loop works"] -->|"rewrites the method"| L1["Middle loop<br/>improves the search instructions"]
+    L1 -->|"revises the instructions"| L0["Bottom loop<br/>writes routing solvers"]
+    L0 -->|"submits a solver"| G["Gate<br/>runs it and gives the score"]
+    G -->|"score"| L0
+    L0 -.->|"history"| L1
+    L1 -.->|"history"| L2
+```
+
+The other half of the design is **the gate**. Every experiment goes through it. It holds the budget, runs the tests, and keeps the final exam hidden. The loops can rewrite almost anything about themselves, but not their own score.
+
+## What Getting Stuck Looks Like
+
+This is the routing run, attempt by attempt. The contest is ROADEF 2026, where a program has five minutes to spread traffic over a network without overloading any link.
+
+<StallFigure client:visible />
+
+None of the three rewrites was a solver. Each was a change in how the search was run, and each led to a new idea that the search had not been finding: jump away and undo it if that fails, look at all time slots together, always keep a checked answer in hand.
+
+<AlgorithmBlock
+  client:only="react"
+  title="One stall, and the way out"
+  inputs={["a loop that improves something", "a loop above it", "a gate that keeps score"]}
+  outputs={["a better result, and a better way of finding the next one"]}
+  steps={[
+    "Observe: read every score so far",
+    "Change and experiment: submit something new, let the gate score it, repeat",
+    "If nothing new takes the lead, count how long that has been going on",
+    "The loop above reads that history and rewrites the method below it",
+    "Carry on with the new method"
+  ]}
+  executor="nested-loop"
+  initialState={{
+    record: 2036,
+    stalled: [1982, 2001, 1981, 1983, 1994, 2081, 2040, 2044],
+    next: 2168
+  }}
+/>
+
+*The scores are read off Figure 5 of the paper. Attempt 23 plots at 2081, above the leader, yet the paper does not count it as taking the lead. It ranks attempts as they come in and plots them on a fixed set of tests, and the two can disagree.*
+
+A run by the same model, GPT-6.2-Sol, with only two loops shows what happens without a way out. Its first solver ran out of time on all twelve practice cases. After that it became so cautious that it used between 9 and 41 seconds of the five minutes allowed. It improved a little, but never earned a single contest point.
+
+## What the Simulation at the Top Shows
+
+The simulation shrinks this to a search for the highest point on a map. One loop takes steps of a fixed size. The second loop changes the step size when the search is stuck, following a rule. The third loop checks whether that rule is working, and turns it around if it is not.
+
+These are averages over 400 runs on the map with separate peaks, where 100 is the top:
+
+| The second loop's instinct when stuck | One loop | Two loops | Three loops |
+|---|---|---|---|
+| Take smaller steps (wrong here) | 43 | 42 | **63** |
+| Take bigger steps (right here) | 43 | **75** | 63 |
+
+The first row is the paper's story. A second loop with a bad rule is no help at all, and it takes a third to notice. The second row is the part that is easy to forget. When the rule was right all along, the third loop still questions it, and that costs 12 points.
+
+So in this toy, extra depth works like **insurance**. It pays out when the method is wrong and charges a fee when it is right. On a smooth map with one peak, a single loop already finds the top and the others have nothing to add.
+
+This is a toy built for this page, not the authors' system. The loops follow scripted rules, with no language model involved.
+
+## Does a Second Loop Always Help?
+
+No, and the paper's own numbers say so. The authors took three known search methods and ran each one twice, once alone and once with a loop on top that could edit it. The task was mixing colours to match a target.
+
+<PracticeVsTest client:visible />
+
+With GEPA, the second loop improved the practice score and made the test score a good deal worse. With OPRO it was the other way round. Hill Climbing improved in practice and came out exactly the same in the test. In each case the second loop used between four and eight times as many tokens.
+
+GEPA's result has a familiar cause, which the authors name: overfitting. A loop that is better at chasing a score is also better at chasing the quirks of that score. This is why the gate keeps the final test out of sight.
+
+## What Else It Ran
+
+The word "general" in the paper's title is about range. The same loop and gate were pointed at very different jobs:
+
+| Task | What was improved | Before | After |
+|---|---|---|---|
+| Estimating acidity from spectra | Instructions and code | 25% valid | **100% valid** (4 cases) |
+| Estimating acidity from spectra | Model weights | 25% valid | 25% valid |
+| Using a desktop computer | Instructions and code | 0% | 0% |
+| Using a desktop computer | Model weights | 0% | **10%** (3 of 30 tasks) |
+| Kitchen tasks in a robot simulator | Model weights | 0% | **8.3%** in the final test |
+
+The first four rows use the same model, Qwen3.8-27B, and they point in opposite directions. Editing the instructions solved the chemistry task and did nothing for the desktop. Training the weights did the reverse. What to improve depended on the task, which is a fair argument for a system that can switch between them.
+
+## Implementation: A Loop That Can Hold a Loop
+
+The structure is short enough to write down. This is a sketch of the idea, not the authors' code:
+
+```python
+class Loop:
+    """Improves one thing. That thing may be another Loop."""
+
+    def __init__(self, target, method, patience):
+        self.target = target        # a program, or a Loop
+        self.method = method        # how to change the target
+        self.patience = patience    # rounds between reviews
+        self.history = []
+
+    def run(self, rounds, gate):
+        for _ in range(rounds):
+            if isinstance(self.target, Loop):
+                # observe the child's history, then change its method
+                child = self.target
+                child.method = self.method.revise(child.method, child.history)
+                candidate = child.run(self.patience, gate)
+            else:
+                candidate = self.method.edit(self.target, self.history)
+            # the score always comes from outside the loop
+            self.history.append((gate.score(candidate), candidate))
+        return max(self.history, key=lambda entry: entry[0])[1]
+
+
+bottom = Loop(target=solver, method=write_code, patience=1)
+middle = Loop(target=bottom, method=revise_instructions, patience=4)
+top    = Loop(target=middle, method=revise_supervision, patience=6)
+```
+
+The line to notice is `child.method = ...`. Without it, this is an ordinary search.
+
+## Feasibility: What This Does Not Show Yet
+
+- **Two loops against three was not a fair race.** The three-loop run had 72 rounds and 347 million tokens. The two-loop run with the same model had 30 rounds and 69 million, and it was aiming for a slightly different goal. The extra loop may deserve the credit, but this comparison cannot prove it.
+- **These are single runs.** Three stalls that each end right after a rewrite make a striking pattern. They are still three events in one run.
+- **The ranking is a calculation.** The solver was scored under the contest's qualification rules against the results of 73 teams. The paper does not say it was entered in the contest.
+- **Nobody measured improvement speeding up.** The big promise of recursion is that each round makes the next one more effective. The paper shows that rewriting the method can end a stall. It does not show later rewrites being better than earlier ones.
+
+That last question is still open elsewhere too. [AIDE²](https://arxiv.org/abs/2609.26457), from Weco AI, let a research agent rewrite its own code for eight days. Seven rewrites were kept, and the final agent matched or beat a strong human-built one on four outside benchmarks. But when the improved agent was put in charge of improving, its results there "cannot be decisively distinguished" from the human-built one.
+
+There is a practical limit as well. Over 1,018 hours of runs, 95.5% of the time went into making changes and testing them. Thinking about what to do next took 4.5%. Cleverer loops do not make experiments any faster.
+
+## Where This Fits
+
+[Digital Red Queen](/idea/digital-red-queen/) covers improvement through competition, where programs get stronger because their opponents do. Multivac-RSI has a relative of that: in one experiment, a second run kept making the tests harder while the first kept solving them, and the solver ended up better than one trained against fixed tests (0.93 against 0.86).
+
+[SEAL](/idea/seal-self-adapting-lms/) lets a model write its own training data, and trains it to get better at that. [Aletheia](/idea/towards-autonomous-mathematics-research/) runs a strict loop of proposing, checking and revising proofs. Both have a powerful loop, and in both the loop itself was designed by people and stays as it is.
+
+The lesson that carries over to everyday work with AI agents is a small one. When an agent is stuck, another attempt is rarely the answer. Show it the last ten attempts, and ask what is wrong with the way it is trying.

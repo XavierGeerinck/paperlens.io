@@ -1,0 +1,198 @@
+---
+title: "Recursive Self-Improvement for Spacecraft: Ten Rules That Beat a Bigger Model"
+subtitle: "A large AI turned failed rendezvous plans into ten written rules. With them, Claude Haiku 5.5 went from 58% to 87% and passed its own teacher."
+claim: "A big AI wrote ten rules for spacecraft rendezvous. A small AI used them and beat it."
+topic: robots
+date: 2026-12-25
+status: RESEARCH
+category: paper
+impact: "Claude Haiku 5.5 solves 86.7% of elaborate rendezvous requests, up from 58.1%, by reading ten learned rules"
+readTime: "9m"
+tags:
+  - Recursive Self-Improvement
+  - RSI
+  - AI Agents
+  - Spacecraft Rendezvous
+  - Trajectory Optimization
+  - SKILL.md
+  - Claude Haiku 5.5
+  - Stanford
+coverImage: /covers/rsi-spacecraft-rendezvous.jpg
+simulation: RendezvousRules
+pdfUrl: https://arxiv.org/pdf/2612.40340
+webUrl: https://rsi-rpo.github.io/
+featured: false
+---
+
+import AlgorithmBlock from "../../components/react/AlgorithmBlock";
+import LoopholeFigure from "../../components/react/figures/LoopholeFigure";
+import RulebookResults from "../../components/react/figures/RulebookResults";
+
+## Executive Summary
+
+A small AI model was asked to plan 35 tricky spacecraft approaches and got 58% of them right. A bigger model then studied the small one's failures on other requests and wrote down ten rules. With those rules in its instructions, the small model got 87% right. The bigger model, working alone without the rules, got 76%.
+
+That is the main result of [Recursive Self-Improvement of Agentic Systems for Spacecraft Rendezvous Trajectory Design](https://arxiv.org/abs/2612.40340), by Eleanor Brosius, Leonardo Liparulo, Daniele Gammelli and Marco Pavone. Nothing inside the small model changed. It kept the same weights, the same solver and the same tools. Only one section of one text file was rewritten.
+
+The reason it works is easy to see in a single mistake, so this article starts there.
+
+## The Problem: The Solver Does What Was Written, Not What Was Meant
+
+In a rendezvous, one spacecraft (the chaser) has to meet another (the target). The AI model never steers. It reads a request in plain English and turns it into constraints, which are limits written as code. A numerical solver then finds the path that uses the least fuel within those limits.
+
+Here is one request from the paper:
+
+> "We need a slow final approach. Plan a docking in which the chaser's speed relative to the target is at most 15 cm per minute at any range under 18 m."
+
+The model wrote the limit using a `minimum`. The code ran, and the spacecraft came in at about **31 times the speed limit**.
+
+On paper, nothing was wrong. A minimum of two numbers is below zero when either one is. The first number is about distance: is the chaser still outside 18 m? The second is about speed: is it slow enough? "Be outside 18 m, or be slow" forbids exactly the same thing as "inside 18 m, be slow".
+
+A solver does not read sentences, though. It starts from a rough path and improves it step by step, and all it hears about a broken limit is which way to push. A minimum passes on only the *smaller* of the two problems. Being a few metres too close looks small next to going several times too fast, so the speed is never mentioned. In the paper's words, the solver dealt with the limit "through the range term alone".
+
+Drag the spacecraft around below. The large arrow is the only advice the solver receives.
+
+<LoopholeFigure client:visible />
+
+Written as a choice, the advice to a fast spacecraft near the target is nearly always to move away. But it has to dock, so it cannot. It ends up inside the zone at full speed, and nothing ever told it to brake. Written as a switch, the distance only decides whether the limit applies. Once it does, the one way to satisfy it is to slow down.
+
+## The Solution: Write the Lesson Down
+
+The system has three parts, and only one of them learns.
+
+- **The executor** is the small model. It reads a request and an instruction file called `SKILL.md`, writes the constraints, and runs the solver.
+- **The grader** is a fixed program. It checks the finished path against the request and reports what was broken. It never sees or cares how the constraints were written.
+- **The improver** is a bigger model. After every batch of 20 requests it reads the grader's report and makes one edit to the list of learned rules. The list starts empty and holds ten at most.
+
+```mermaid
+flowchart TB
+    R["Learned rules<br/>one file, ten rules at most"] --> E["Executor, a small model<br/>turns the request into constraints"]
+    E --> S["Solver<br/>finds the path"]
+    S --> G["Grader<br/>checks the path against the request"]
+    G -->|"report on 20 runs"| I["Improver, a bigger model<br/>looks for the type of mistake"]
+    I -->|"one edit"| R
+```
+
+This is the rule that came out of the docking failure:
+
+> "For a limit that applies within a radius, use `jnp.where(range <= radius, h(state), -c)` instead of a minimum, and check the limit at every node inside the radius."
+
+It does not mention docking, 18 metres or 15 centimetres. The improver is told to describe the type of mistake rather than the mission, and that is what lets a lesson from one request help with the next.
+
+Two more rules from the same rulebook show how practical they are. One says that a window such as "the first half of the flight" includes both of its end points, so a burn exactly on the boundary counts. Another says to distrust any solver status other than a clean `optimal` until the path has been checked.
+
+### What the simulation at the top shows
+
+The simulation runs the same story on eight missions. Its orbital motion follows the standard equations for two craft close together in a circular orbit, and a real solver plans every path in the browser. With an empty rulebook, two of the eight missions pass. The rule about radius limits brings that to five. The rule about time windows brings it to seven. The eighth needs a rule nobody has written, so it keeps failing.
+
+The AI parts are scripted. Both rules and the mistakes they fix are based on the paper, but no language model is running, and six of the eight missions were written for this page. In this version the docking mistake peaks at about 24 times the limit rather than 31. The paper does not give the exact scaling its solver used.
+
+## Results: What the Rules Were Worth
+
+The authors trained on 80 requests, going through them three times in batches of 20, so each rulebook had twelve chances to be edited. Then they tested on requests the system had never seen.
+
+<RulebookResults client:visible />
+
+Four things stand out.
+
+**Every taught model improved on the hard set.** Three small models and three ways of accepting edits make nine combinations, and all nine went up.
+
+**The student passed the teacher.** Haiku with its rules scored 86.7%, and Sonnet with the original instructions scored 76.2%. Haiku's worst repeat beat Sonnet's best. One comparison is missing, though: the paper does not report how Sonnet does with the rules it wrote.
+
+**The teacher has to be good.** When Qwen edited its own rulebook, its score fell from 53.3% to 36.2%. With Sonnet as the improver, the same model rose to 67.6%.
+
+**Ordinary requests were mostly safe.** Haiku and Qwen held steady or improved on them. Luna lost between two and seven points, depending on how edits were accepted.
+
+The abstract says "up to 87.5%", which needs a careful read. It is a relative gain, for Luna going from 38.1% to 71.4%. In plain points that is 33.
+
+The teaching was also cheap. The improver used at most 3.2% of the training tokens for Haiku and Luna, because it reads one report while the executor works through twenty missions. After training, the bigger model is not needed at all.
+
+## Does Testing Each Edit First Help?
+
+Accepting every edit without checking it sounds careless. So the authors also built a careful version, called the gate, which tries two candidate edits on old requests before letting one in.
+
+<AlgorithmBlock
+  client:only="react"
+  title="The gate: try an edit before keeping it"
+  inputs={["the current rules", "two candidate edits", "$8$ old requests that failed and $8$ that passed"]}
+  outputs={["a rulebook with one new edit, or the same rulebook as before"]}
+  steps={[
+    "Run the current rules again on all $16$ old requests",
+    "Run the same requests with edit A, then with edit B",
+    "Score each edit: requests newly fixed, minus requests newly broken, $\\Delta_i = (F_i - F_0) - (R_i - R_0)$",
+    "Drop an edit unless $\\Delta_i > 0$ and it breaks no more than the current rules do, $R_i \\le R_0$",
+    "Keep the best edit left, or change nothing"
+  ]}
+  executor="rsi-gate"
+  initialState={{
+    failedBefore: { current: "00100000", editA: "11101100", editB: "10110000" },
+    passedBefore: { current: "11111011", editA: "11011011", editB: "11111101" }
+  }}
+/>
+
+*The counts in this walk-through are made up to show the arithmetic. The formula and the two conditions are the paper's.*
+
+The gate turned down most edits and left shorter rulebooks, with four or five rules instead of eight to ten. It also needed 650 to 801 training runs instead of 240. For all that, it gave **no consistent advantage**. On the hard set it tied for Haiku, came out ahead for Qwen, and trailed badly for Luna (53.3% against 71.4%).
+
+A third version showed the improver its own past edits and how they had turned out. That gave no consistent advantage either.
+
+## Implementation: The Bug and the Loop
+
+The mistake fits in a few lines. This version runs as it is:
+
+```python
+import numpy as np
+
+RADIUS, LIMIT = 18.0, 0.15   # metres, metres per minute
+OFF = -1.0                   # negative means "nothing to fix"
+
+def as_choice(distance, speed):
+    # met as soon as EITHER number is negative
+    return np.minimum((RADIUS - distance) / 100, (speed - LIMIT) / LIMIT)
+
+def as_switch(distance, speed):
+    # inside the radius, only the speed can make this negative
+    return np.where(distance <= RADIUS, (speed - LIMIT) / LIMIT, OFF)
+
+# 7 m from the target, at more than four times the limit
+print(as_choice(7.0, 0.67))   # 0.11  "a small problem: you are 11 m too close"
+print(as_switch(7.0, 0.67))   # 3.47  "a big problem: you are far too fast"
+```
+
+The learning loop is just as short. This is a sketch of the paper's procedure, not the authors' code:
+
+```python
+def train(rules, requests, executor, improver, grader, epochs=3, batch=20):
+    saved = [rules]
+    for epoch in range(epochs):
+        for group in batches(shuffled(requests, seed=epoch), batch):
+            # fresh session per request: only the rules carry over
+            runs = [executor.plan(request, rules) for request in group]
+            report = [grader.check(run) for run in runs]
+            if not all(result.passed for result in report):
+                rules = improver.edit_one_rule(rules, report, limit=10)
+        saved.append(rules)
+    # the last rulebook is not always the best one
+    return max(saved, key=score_on_validation_requests)
+```
+
+The last line matters. In one of the Qwen runs, two late edits pulled the score back to where it had started, and the system fell back on an earlier rulebook.
+
+## Is This Really Recursive?
+
+The authors call this recursive self-improvement (RSI). The rules improve, and better rules shape the next round of attempts.
+
+There is a stricter definition. The team behind [Multivac-RSI](/idea/multivac-rsi/) says improvement is recursive only when the system changes *the procedure that does the improving*. Here the improver works the same way at step twelve as at step one. It gets a better rulebook, but it does not get better at writing rules. By that definition, this is very good iteration.
+
+The authors point at the same gap. They list letting the improver refine its own procedure as future work.
+
+## Feasibility: What to Trust, and What to Check
+
+- **The small numbers are small.** Each test set has 35 requests, so one request is worth almost three points. All main results come from a single training seed.
+- **Every test had an answer.** Requests were kept only if a hand-checked formulation could solve them. Real mission requests can be impossible, and saying so is a skill this test does not measure.
+- **The grader is the foundation.** Every request needed an exact check, drafted with help from a language model and verified by hand. Without a check that reliable, the improver has nothing solid to learn from.
+- **It is all simulated.** The paper is about planning paths near a target, not about flying them.
+
+The most useful part may be the format. A rulebook of ten sentences can be read, questioned and corrected by an engineer. That is not true of a change to a model's weights, which is the route [SEAL](/idea/seal-self-adapting-lms/) takes to a similar goal.
+
+It also suggests a cheap habit for anyone running AI agents. When one fails, write down the type of mistake in a sentence, and put that sentence where the next run will read it.

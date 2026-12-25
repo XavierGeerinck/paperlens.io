@@ -437,6 +437,10 @@ Chain-of-thought reasoning could be distilled into weights through self-edits:
 
 This would enable models to "practice" complex reasoning until it becomes automatic.
 
+### Related: Improving Without Touching the Weights
+
+SEAL changes the model itself. Two later papers reach for the same goal from the outside. In [Recursive Self-Improvement for Spacecraft](/idea/rsi-spacecraft-rendezvous/), a bigger model writes ten plain-English rules, and a small model that reads them overtakes it. [Multivac-RSI](/idea/multivac-rsi/) goes a level up and lets the system rewrite its own search method. It also compares the two routes directly: on one task only editing the instructions helped, on another only training the weights did.
+
 ### Conclusion
 
 SEAL represents a paradigm shift from static to **self-modifying** language models. By leveraging the model's own generation capabilities to specify weight updates, SEAL demonstrates that adaptation can be framed as a learnable skill rather than a hardcoded procedure.

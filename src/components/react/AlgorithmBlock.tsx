@@ -564,6 +564,77 @@ executors["langevin-dynamics"] = async function* (initialState) {
 	};
 };
 
+// tests two edits to a rulebook on old requests; every count is worked out from the runs passed in
+executors["rsi-gate"] = async function* (initialState) {
+	const { failedBefore, passedBefore } = initialState as Record<
+		"failedBefore" | "passedBefore",
+		Record<"current" | "editA" | "editB", string>
+	>;
+	const wins = (runs: string) => [...runs].filter((r) => r === "1").length;
+	const losses = (runs: string) => [...runs].filter((r) => r === "0").length;
+	const F = { current: wins(failedBefore.current), A: wins(failedBefore.editA), B: wins(failedBefore.editB) };
+	const R = { current: losses(passedBefore.current), A: losses(passedBefore.editA), B: losses(passedBefore.editB) };
+	const net = (id: "A" | "B") => F[id] - F.current - (R[id] - R.current);
+	const passes = (id: "A" | "B") => net(id) > 0 && R[id] <= R.current;
+	const kept = (["A", "B"] as const).filter(passes).sort((a, b) => net(b) - net(a))[0];
+
+	yield {
+		step: 1,
+		state: { "Current rules": `${F.current} fixed, ${R.current} broken` },
+		description: "Nothing changed, yet some results did. Agents do not behave the same way twice, so this is the baseline.",
+	};
+	yield {
+		step: 2,
+		state: { "Edit A": `${F.A} fixed, ${R.A} broken`, "Edit B": `${F.B} fixed, ${R.B} broken` },
+		description: "Each edit is tried on its own, on the same 16 requests.",
+	};
+	yield {
+		step: 3,
+		state: { "Edit A": `net gain ${net("A")}`, "Edit B": `net gain ${net("B")}` },
+		description: "Fixed requests count for an edit, newly broken ones against it, both measured from the baseline.",
+	};
+	yield {
+		step: 4,
+		state: { "Edit A": passes("A") ? "stays in" : "out", "Edit B": passes("B") ? "stays in" : "out" },
+		description: `Edit A gains more, but it breaks ${R.A} requests where the current rules break ${R.current}. That alone rules it out.`,
+	};
+	yield {
+		step: 5,
+		state: { "New rulebook": kept ? `current rules plus edit ${kept}` : "unchanged" },
+		description: `Deciding this took ${16 * 3} extra runs of the agent.`,
+	};
+};
+
+// one stall and its escape, with the scores of the routing run in arXiv:2612.39353
+executors["nested-loop"] = async function* (initialState) {
+	const { record, stalled, next } = initialState as { record: number; stalled: number[]; next: number };
+	yield {
+		step: 1,
+		state: { "Leading score": String(record) },
+		description: "The bottom loop looks at what has been tried so far. Attempt 17 is in the lead.",
+	};
+	yield {
+		step: 2,
+		state: { "Attempts 18 to 25": stalled.join(", ") },
+		description: "It writes a new solver, the gate scores it, and it goes again. Eight solvers in a row fail to take the lead.",
+	};
+	yield {
+		step: 3,
+		state: { "Attempts without a new leader": String(stalled.length) },
+		description: "More attempts of the same kind are unlikely to help. The method is now the problem.",
+	};
+	yield {
+		step: 4,
+		state: { "New idea": "disturb the solution, and roll back exactly if it does not help" },
+		description: "The loop above does not write a solver. It rewrites how solvers are searched for.",
+	};
+	yield {
+		step: 5,
+		state: { "Attempt 26": String(next), "Gain on the old leader": `${next - record} points` },
+		description: "The first attempt with the new method takes the lead. The same thing happens at attempts 52 and 72.",
+	};
+};
+
 // Helper function to render LaTeX inline math
 function renderMath(text: string): string {
 	return text.replace(/\$([^$]+)\$/g, (_, math) => {

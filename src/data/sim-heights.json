@@ -121,6 +121,10 @@
       "lg": 919,
       "sm": 1672
     },
+    "multivac-rsi": {
+      "lg": 1243,
+      "sm": 1653
+    },
     "objective-verification-rlvr": {
       "lg": 888,
       "sm": 1377
@@ -136,6 +140,10 @@
     "recurloop-transformer": {
       "lg": 791,
       "sm": 1420
+    },
+    "rsi-spacecraft-rendezvous": {
+      "lg": 1270,
+      "sm": 2214
     },
     "rubin-architecture": {
       "lg": 928,

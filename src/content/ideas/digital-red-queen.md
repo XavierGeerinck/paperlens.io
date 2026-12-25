@@ -80,3 +80,6 @@ This simple loop creates a hyper-optimized feedback loop that brute-forces creat
 
 The beauty of Core War is its lightness; simulating thousands of cycles takes microseconds. The bottleneck is solely LLM inference for mutation steps. While DRQ warriors are confined to the Redcode virtual machine, the *techniques* learned—polymorphism, stealth, anti-debugging—are highly transferable concepts to real-world cybersecurity.
 
+### Related: When the Search Itself Gets Rewritten
+
+In Digital Red Queen the opponents change and the search loop stays the same. [Multivac-RSI](/idea/multivac-rsi/) changes the loop. When its search stops making progress, a second loop rewrites how the search is run. It also tries a version of the arms race, with one run making the tests harder while another solves them.
