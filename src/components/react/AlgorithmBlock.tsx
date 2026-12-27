@@ -714,6 +714,37 @@ executors["two-maps"] = async function* (initialState) {
 	};
 };
 
+// two real changes at RSIBench's gate, side by side; the numbers are passes, from Appendix E of arXiv:2612.41450
+executors["practice-gate"] = async function* (initialState) {
+	interface Change {
+		name: string;
+		idea: string;
+		tries: number;
+		practice: [number, number];
+		improved: number;
+		broken: number;
+		exam: [number, number];
+	}
+	const { changes } = initialState as { changes: Change[] };
+	const both = (say: (c: Change) => string) => Object.fromEntries(changes.map((c) => [c.name, say(c)]));
+	const passes = (c: Change) => c.practice[1] > c.practice[0] && c.improved >= 2 && c.broken === 0;
+	yield { step: 1, state: both((c) => c.idea), description: "Both changes are aimed at the same habit: stopping before the work has really been checked." };
+	yield { step: 2, state: both((c) => `${c.practice[1]} of ${c.tries} passed`), description: "Every practice task is tried three times with the new version." };
+	yield {
+		step: 3,
+		state: both((c) => `${c.practice[0]}, now ${c.practice[1]}: ${c.practice[1] > c.practice[0] ? "yes" : "no"}`),
+		description: "The old score comes from the file. The old version is not tested again.",
+	};
+	yield { step: 4, state: both((c) => `${c.improved} tasks: ${c.improved >= 2 ? "yes" : "no"}`), description: "One lucky task is not enough." };
+	yield { step: 5, state: both((c) => (c.broken ? "no" : "yes")), description: "Both versions lost a pass here and there. No task went from three passes to one or none." };
+	yield { step: 6, state: both((c) => (passes(c) ? "Kept" : "Thrown out")), description: "To the gate, the two look equally good." };
+	yield {
+		step: 7,
+		state: both((c) => `${c.exam[0]}, now ${c.exam[1]} of ${c.tries}`),
+		description: "On tasks neither had seen, one gains three passes and the other loses three.",
+	};
+};
+
 // Helper function to render LaTeX inline math
 function renderMath(text: string): string {
 	return text.replace(/\$([^$]+)\$/g, (_, math) => {

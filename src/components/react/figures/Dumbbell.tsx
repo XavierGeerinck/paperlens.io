@@ -28,11 +28,13 @@ export const Dumbbell: React.FC<{
 	axis: string;
 	digits?: number;
 	labelWidth?: number;
-}> = ({ groups, domain, ticks, unit = "", axis, digits = 0, labelWidth = 150 }) => {
+	/** room between the names and the scale, for the label of a score that falls to near its start */
+	pad?: number;
+}> = ({ groups, domain, ticks, unit = "", axis, digits = 0, labelWidth = 150, pad = 0 }) => {
 	const [ref, width] = useWidth<HTMLDivElement>(620);
 	const [over, setOver] = useState<string | null>(null);
 	const narrow = width < 480;
-	const left = narrow ? 18 : labelWidth;
+	const left = (narrow ? 18 : labelWidth) + pad;
 	const right = width - (narrow ? 22 : 70);
 	const rowH = narrow ? 50 : 34;
 	const sx = (v: number) => left + ((v - domain[0]) / (domain[1] - domain[0])) * (right - left);
@@ -93,7 +95,7 @@ export const Dumbbell: React.FC<{
 							return (
 								<g key={r.label} onPointerEnter={() => setOver(id)} onPointerLeave={() => setOver(null)}>
 									<rect x="0" y={r.y - (narrow ? 32 : rowH / 2)} width={width} height={rowH} fill={on ? "var(--bg1)" : "transparent"} />
-									<text x={narrow ? 0 : left - 14} y={narrow ? r.y - 15 : r.y + 5} textAnchor={narrow ? "start" : "end"} fontSize="15" fill="var(--fg1)">
+									<text x={narrow ? 0 : left - pad - 14} y={narrow ? r.y - 15 : r.y + 5} textAnchor={narrow ? "start" : "end"} fontSize="15" fill="var(--fg1)">
 										{r.label}
 										{narrow && r.verdict ? `, ${r.verdict}` : ""}
 									</text>

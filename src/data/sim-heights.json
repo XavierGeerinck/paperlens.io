@@ -153,6 +153,10 @@
       "lg": 1270,
       "sm": 2214
     },
+    "rsibench": {
+      "lg": 902,
+      "sm": 1261
+    },
     "rubin-architecture": {
       "lg": 928,
       "sm": 1505

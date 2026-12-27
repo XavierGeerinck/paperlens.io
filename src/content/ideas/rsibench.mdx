@@ -1,0 +1,295 @@
+---
+title: "RSIBench: Can AI Agents Improve Their Own Harnesses?"
+subtitle: "RSIBench lets seven AI agents rewrite their own harness. On unseen tasks they gain 3.75 points on average. How it works, and why practice scores mislead."
+claim: "An AI fixed its own code and its score went up. The fix had almost never run."
+topic: reasoning
+date: 2026-12-27T10:00:00Z
+status: RESEARCH
+category: paper
+impact: "Seven AI agents rewrote the software they run on for five rounds, and gained 3.75 points on unseen tasks on average"
+readTime: "12m"
+tags:
+  - RSIBench
+  - Recursive Self-Improvement
+  - RSI
+  - AI Agents
+  - Self-Improvement
+  - Agent Harness
+  - Claude Opus 5
+  - Held-Out Evaluation
+coverImage: /covers/rsibench.jpg
+simulation: PracticeGate
+pdfUrl: https://arxiv.org/pdf/2612.41450
+webUrl: https://rsigym.org/
+githubUrl: https://github.com/AgentExams/RSIBench
+featured: false
+---
+
+import AlgorithmBlock from "../../components/react/AlgorithmBlock";
+import HarnessAnatomy from "../../components/react/figures/HarnessAnatomy";
+import RsiResults from "../../components/react/figures/RsiResults";
+import SameSoftware from "../../components/react/figures/SameSoftware";
+import ServerStory from "../../components/react/figures/ServerStory";
+import ThirtyRounds from "../../components/react/figures/ThirtyRounds";
+import WhatHelped from "../../components/react/figures/WhatHelped";
+
+## Executive Summary
+
+An AI found a real bug in its own code and fixed it. Its practice score went up, so the fix was kept. The logs later showed that the new code had run in 1 of 45 tries. On tasks it had never seen, the AI did worse than before.
+
+That run comes from [RSIBench](https://arxiv.org/abs/2612.41450), a test of whether AI agents can improve the software they run on. This software is called the **harness**. It gives the model its instructions, runs its tools and decides when a job is done. RSIBench locks the model, lets the agent rewrite its own harness for five rounds, and then sets it an exam of unseen tasks.
+
+It works, but modestly. All seven agents ended higher than they began, by 3.75 percentage points on average. Claude Opus 5 gained the most, with 8.3 points. GPT-5.5 gained the least, with 0.6.
+
+The harder question is which gains are real, and that is what the exam is for. In the simulation at the top, three copies of an AI all raise their practice score. Only one of them gets better.
+
+The study was led by Yuxuan Zhang of the University of British Columbia and the Vector Institute, with 61 co-authors, most of them at the University of Waterloo. RSI stands for recursive self-improvement: an AI makes itself better, then uses the better version to go on improving.
+
+## The Problem: An AI That Marks Its Own Homework
+
+Retraining a model takes months and a great deal of money. Changing the software around it is a matter of editing text, and AI agents are good at that. So the harness is the obvious place to look for an AI that improves itself.
+
+Several systems already do this. Most earlier studies, the authors say, did not test the result on tasks the system had never seen. That leaves two ways to be fooled:
+
+- **Luck.** Run the same software twice and the score moves by itself.
+- **Learning the practice tasks.** A change can suit the 15 tasks it was tested on and help with nothing else, like a student who memorises last year's exam.
+
+RSIBench sets aside half of its 100 tasks. The agent never sees them. They are used only when the rewriting is over, to compare the software it started with and the software it ended with. The difference is what the paper calls **RSI lift**.
+
+## What Is an AI Agent's Harness?
+
+A model on its own only answers text with text. Everything else an agent does happens in the harness: opening files, running commands, trying again, deciding to stop. The same model can do much better or worse depending on that software.
+
+The study uses Pi, an open-source coding agent. Its code is split into 18 parts, and the agent may rewrite any of them. The model, the tests, the budget and the scoring are out of its reach.
+
+<HarnessAnatomy client:visible />
+
+Seven parts were never touched. The favourite was the code that runs the tools, rewritten in 37 rounds. The best record belongs to the coding session, the part that takes a job from start to finish. Of its 17 rewrites, 9 were kept.
+
+## How RSIBench Works
+
+Every round follows the same steps:
+
+```mermaid
+flowchart TB
+    H["Current harness"] -->|"tries every practice task<br/>three times"| L["Logs and scores"]
+    L --> E["The agent reads its own logs<br/>and rewrites its harness"]
+    E --> N["New version"]
+    N -->|"tries the same tasks"| G{"The gate:<br/>is it better?"}
+    G -->|"yes: it takes over<br/>no: the old one stays"| H
+    G -.->|"after five rounds"| X["The exam:<br/>unseen tasks"]
+```
+
+The gate asks three things of a new version, all about the practice tasks:
+
+1. Its average score is higher than the one on file.
+2. At least two tasks improved.
+3. No task that used to pass every time now fails at least two times out of three.
+
+To save money, a version that does badly on its first try at the tasks can be dropped right away.
+
+What makes the loop recursive is that the agent writing the next change already runs on the last version it kept. In one search this could be seen in the logs. Kimi K3 noticed that it sometimes ended its turn without doing anything, so it gave itself an automatic reminder: "Your previous turn ended without any tool call, so no action was executed." In later rounds, while working on its own code, Kimi received that very reminder. It came four times in round 3 and five times in round 5. The changes from both rounds were kept, and on the exam its score went from 10.8% to 21.0%.
+
+## What the Simulation at the Top Shows
+
+Three copies of one AI start with the same software. Their first practice scores differ anyway, because every task is tried only three times.
+
+Each copy then rewrites itself for five rounds under the paper's rule. The changes of one copy do nothing. Those of another help on the practice tasks only. Those of the third help everywhere, by about 5 points in total, close to the paper's average for runs that kept a change. All three practice scores climb, because the rule never lets them fall.
+
+These are averages over 200,000 games for each number of tries:
+
+| Tries per task | Highest practice score is the right pick | Highest exam score is the right pick | Practice points gained by luck alone |
+|---|---|---|---|
+| 3, as in the paper | 47% | **62%** | 8 |
+| 10 | 50% | **90%** | 4 |
+| 30 | 50% | **99%** | 2 |
+
+Two things to try:
+
+- **Always pick the highest practice score.** It is right about half the time. The copy that only learned the practice tasks looks just like the one that improved.
+- **Set the tries to 30.** The lucky copy hardly climbs any more, and the exam becomes close to certain. The practice score is as unhelpful as before.
+
+So the two problems need two different cures. More tries take care of luck. Only unseen tasks take care of the other one.
+
+This is a toy built for this page. The rule is the paper's, but the tasks and the changes are made up, and no language model is involved. A copy that keeps no change at all is played again, so that there is always something to compare.
+
+## A Score That Can Only Go Up
+
+Testing an agent is expensive. So the benchmark measures each version once and keeps the score on file. A new version has to beat that number, and the old one never gets a second test. The score on file can rise, but it can never fall.
+
+That would be fine if scores stood still. They do not:
+
+<SameSoftware client:visible />
+
+DeepSeek V4 Pro ended above anything its untouched software had ever scored, which looks like a real improvement. GPT-5.6-Sol ended inside its usual range. Opus 5 is the odd one out. Its gain of 8.9 points started from 33%, lower than all nine other tests of the same software, and it still ended below every one of them. The authors point out the low start themselves.
+
+Now put the two together. If a change does nothing, its score is simply another draw from the same hat. Out of six draws, the first is seldom the highest. So five rounds of changes that do nothing usually set a new record. With the numbers of the simulation, the gate keeps at least one of them in about three runs out of four.
+
+In the real study, 21 of the 28 runs kept at least one change. That is three in four as well.
+
+It would be wrong to conclude that the changes were useless. What follows is that **the number of kept changes says very little**. One of the longest runs in the paper shows it best:
+
+<ThirtyRounds client:visible />
+
+Over thousands of these do-nothing runs, 2 of the 30 changes are kept on average, and the practice score climbs from 71% to 81%. The real run kept 2 as well, and went from 71% to 80%. On the exam it went from 22 to 24 passes out of 45, a step too small to settle the matter. This comparison is made for this page and is not in the paper.
+
+The same picture explains why long runs stall. The score of 80% from round 4 was 36 passes out of 45, and some of it was probably luck. The bar then stayed there for 26 rounds, and nothing cleared it. A second run, with Opus 5, kept nothing in 30 rounds. Together the two cost \$2,256.
+
+## Did the Agents Really Get Better?
+
+On average, yes. This is where the exam earns its place.
+
+<RsiResults client:visible />
+
+Of the 28 runs, 16 did better on the exam, 8 came out level and 4 did worse. If the changes were worth nothing, better and worse would be equally likely. Among the 20 runs that moved, 16 or more going up would then happen about 6 times in 1,000. (This is a quick calculation for this page. The authors put the average gain between 1.9 and 5.8 points.)
+
+Three findings from the same paper temper that:
+
+- **A second experiment came out even.** Four of the models got 32 more runs on terminal tasks, each with only one group of parts unlocked. In 19 of them a change was kept. On the exam, 8 of those did better, 10 did worse and 1 came out level.
+- **Improvements do not travel well.** Three models took the harness they had tuned on one kind of work to the other kinds. For the two GPT models the average effect was slightly negative. For Opus 5 it was 5 points up, but only thanks to that unusually low first score on terminal tasks. Without those tasks, nothing is left of it.
+- **Every result is one search, run once.** In the authors' words, "small differences are not stable rankings".
+
+## Which Harness Changes Help?
+
+The authors sorted the 21 runs that kept a change by what had been changed:
+
+<WhatHelped client:visible />
+
+Nine runs changed only how the agent works, and all nine did better on the exam. Six runs changed only the instructions, and two of those did worse.
+
+One change from each group makes the difference easy to see. Both are aimed at the same habit: calling a job finished before it has really been checked.
+
+- **Claude Opus 5, on software tasks, changed the code.** When the agent says it is done, the harness sends it back once with a checklist. It has to show proof for every point: "An item you only reasoned about is not confirmed."
+- **GPT-5.5, on science tasks, added a sentence to the instructions.** It asks the agent to check what the output means, "not just file existence, row counts, or headers". In one exam task the agent then counted the rows, looked at the labels, printed "semantic validation passed", and got no points.
+
+The gate could not tell the two apart:
+
+<AlgorithmBlock
+  client:only="react"
+  title="Two real changes at the same gate"
+  inputs={["a harness with a practice score on file", "a new version of it"]}
+  outputs={["the version that goes on to the next round"]}
+  steps={[
+    "The agent rewrites a part of its harness",
+    "Try every practice task three times",
+    "Is the score higher than the one on file?",
+    "Did at least two tasks improve?",
+    "Is every task that always passed still safe?",
+    "Three times yes: keep it. Otherwise throw it out",
+    "When all rounds are over, open the exam"
+  ]}
+  executor="practice-gate"
+  initialState={{
+    changes: [
+      { name: "Opus 5, software", idea: "Ask for proof before the end", tries: 24, practice: [14, 15], improved: 2, broken: 0, exam: [16, 19] },
+      { name: "GPT-5.5, science", idea: "Tell it to check the meaning", tries: 36, practice: [4, 6], improved: 3, broken: 0, exam: [4, 1] }
+    ]
+  }}
+/>
+
+A likely reason is that an instruction can be misread or forgotten, while code runs every time. The paper is more careful. Ten of the twelve science tasks in the exam failed both before and after, and one log does not prove that the new sentence caused the drop.
+
+## The Fix That Almost Never Ran
+
+Now the story from the top of this page. Two AIs looked at the same practice task, where an agent had built a working web server and still got no points. Each of them found something wrong.
+
+<ServerStory client:visible />
+
+Opus 5 found what had changed between the last good test and the end. GPT-5.5 found a bug that was real but had done no harm. Its score rose all the same, because four practice tasks happened to gain passes and only two lost some.
+
+One question would have been enough to catch this: did the new code run at all?
+
+## Implementation: How Often Does Luck Pass the Gate?
+
+This script plays the gate against changes that do nothing. It needs only Python's standard library.
+
+```python
+"""How often does a gate like RSIBench's keep a change that does nothing?"""
+import random
+
+# made-up chances of passing each of 15 practice tasks, 71% on average
+CHANCES = [1, 1, 1, .95, .95, .9, .9, .85, .8, .7, .6, .5, .35, .15, .05]
+TRIES, ROUNDS, RUNS = 3, 5, 20_000
+
+
+def attempt() -> list[int]:
+    """Passes per task. A useless change leaves every chance as it was."""
+    return [sum(random.random() < p for _ in range(TRIES)) for p in CHANCES]
+
+
+def gate(saved: list[int], new: list[int]) -> bool:
+    """The paper's three conditions, checked against the saved scores."""
+    higher = sum(new) > sum(saved)
+    two_better = sum(n > s for n, s in zip(new, saved)) >= 2
+    none_broken = not any(s == TRIES and n <= TRIES / 3 for n, s in zip(new, saved))
+    return higher and two_better and none_broken
+
+
+random.seed(1)
+kept = runs_that_kept = passes_gained = 0
+for _ in range(RUNS):
+    first = saved = attempt()
+    for _ in range(ROUNDS):
+        new = attempt()
+        if gate(saved, new):
+            saved = new  # and never measured again
+            kept += 1
+    runs_that_kept += saved is not first
+    passes_gained += sum(saved) - sum(first)
+
+points = 100 * passes_gained / RUNS / (TRIES * len(CHANCES))
+print(f"useless changes kept:          {kept / RUNS / ROUNDS:.0%}")
+print(f"runs that kept at least one:   {runs_that_kept / RUNS:.0%}")
+print(f"rise in practice score:        {points:+.1f} points")
+print(f"rise in real ability:          +0.0 points")
+```
+
+```text
+useless changes kept:          21%
+runs that kept at least one:   73%
+rise in practice score:        +5.8 points
+rise in real ability:          +0.0 points
+```
+
+In the real study, 23% of all changes were kept. The rise is smaller than the 8 points in the table above, because runs that keep nothing count here too. With `TRIES = 30`, useless changes are still kept, but the rise shrinks to 2 points.
+
+## If You Tune Your Own Agent
+
+Anyone who adjusts prompts or tools against a handful of examples is running this loop by hand. Four habits help:
+
+1. **Test the old version again, right next to the new one.** A saved score has its luck baked in. The authors list this as a next step for their own benchmark.
+2. **Run the same version twice before changing anything.** The gap between the two scores is the smallest gain worth believing.
+3. **Look in the logs for the new code.** If it never ran, it did not help.
+4. **Lock some tasks away.** Open them once, at the end.
+
+## Feasibility: What It Costs and What Is Still Open
+
+The costs below cover the rewriting and all the testing, divided over the 50 exam tasks.
+
+| Model | Points gained on the exam | Cost per exam task |
+|---|---|---|
+| Claude Opus 5 | **8.3** | \$294 |
+| Kimi K3 | 7.1 | \$58 |
+| GLM-5.3 | 3.4 | \$147 |
+| DeepSeek V4 Pro | 2.7 | **\$27** |
+| Claude Opus 4.8 | 2.4 | \$154 |
+| GPT-5.6-Sol | 1.8 | \$62 |
+| GPT-5.5 | 0.6 | \$104 |
+
+Kimi K3 got most of what Opus 5 did, for a fifth of the price.
+
+- **Is it cheaper than training?** Perhaps. For GPT-5.6-Sol, five rounds on terminal and software tasks cost \$1,369 and gained 2.9 points. The authors put one round of training on that kind of work at \$1,401, for a model whose size they had to assume, plus \$10,993 to produce the training examples. They did not train anything, so what that money would have gained is unknown.
+- **Is it the recursion that helps?** Also unknown. There was no comparison with an agent that keeps proposing changes from its original harness, so the results "do not isolate proposer evolution from non-recursive search".
+- **Would it hold up?** Each search was run once. The authors want to repeat them, and to compare every new version with a fresh test of the old one.
+
+## Where This Fits
+
+[Multivac-RSI](/idea/multivac-rsi/) draws a stricter line. It only calls improvement recursive when the system also changes how it searches. In RSIBench the agent changes, and it does the searching, but the loop around it was designed by people and stays as it is.
+
+[Ten Rules That Beat a Bigger Model](/idea/rsi-spacecraft-rendezvous/) covers the instruction side of the same idea, where one AI writes rules for another. There, a gate that tried out every change before keeping it gave no consistent advantage.
+
+[AlphaGo Zero](/idea/alphago-alphastar-self-play/) had a gate as well. A new version had to win more than 55% of 400 games before it took over. RSIBench decides on 24 to 45 tries, because every try is a whole job that may take up to an hour.
+
+[SEAL](/idea/seal-self-adapting-lms/) takes the other road and lets a model retrain its own weights. And two benchmarks have almost the same name. [RSIBench-Data](https://arxiv.org/abs/2607.25886) asks whether agents can improve a model's training data, and [RSIBench-Infra](https://arxiv.org/abs/2611.24395) whether they can speed up the systems it runs on.
+
+Agents that rewrite their own software are no longer hypothetical, and on average it makes them a little better. The score to trust is the one they cannot practise for.
