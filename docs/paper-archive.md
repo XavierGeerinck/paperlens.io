@@ -11,6 +11,7 @@ The labels, descriptions, colours and illustration paths live in `src/lib/topics
 Use the first version of the primary source. For arXiv, read the date next to v1 in the submission history. The identifier and the latest PDF can both show a different month. For a roundup, the first linked paper sets the date. A later conference or journal edition can still be the best PDF to read.
 
 - DAVIS uses its [first preprint](https://arxiv.org/abs/2410.09252) and links the [conference edition](https://aclanthology.org/2025.findings-emnlp.895/).
+- The self-play article uses the [publication date of AlphaGo Zero](https://www.nature.com/articles/nature24270).
 - AlphaGenome uses the [bioRxiv version history](https://api.biorxiv.org/details/biorxiv/10.1101/2025.06.25.661532).
 - DreamZero uses the date printed on the [project paper](https://dreamzero0.github.io/DreamZero.pdf).
 - The molten tin article uses the [publisher’s online date](https://api.crossref.org/works/10.1515/aot-2017-0029). The privacy survey uses the [first ePrint submission](https://eprint.iacr.org/2026/105).
