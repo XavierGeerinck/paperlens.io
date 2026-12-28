@@ -1,0 +1,99 @@
+---
+title: "Graph-JEPA: Predicting a hidden neighbourhood on a hyperbola"
+subtitle: "Graph-JEPA partitions a graph into patches and gives a predictor two coordinates to estimate for each hidden region."
+claim: "A model can learn the shape of a network from its missing parts."
+topic: models
+date: 2023-09-27
+status: RESEARCH
+category: paper
+impact: "Graph representations from masked patches"
+readTime: "4m"
+tags:
+  - JEPA
+  - Graph Learning
+  - Self-Supervised Learning
+coverImage: /covers/graph-jepa.jpg
+simulation: GraphJepa
+pdfUrl: https://arxiv.org/pdf/2309.16014
+githubUrl: https://github.com/geriskenderi/graph-jepa
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+import ExpandableMath from '../../components/react/ExpandableMath';
+
+## Executive Summary
+
+Cover a neighbourhood on a map and the roads that lead into it still give clues about what lies inside. Graph-JEPA turns this intuition into a training task. It asks a model to predict a compact description of a missing region from another part of the network.
+
+## A graph has no natural crop
+
+An image can be cut into equal squares. A graph is a set of objects called nodes and connections called edges. Its numbering is arbitrary. Taking the first hundred nodes may yield a collection of unrelated fragments, and renumbering the nodes could completely change the training example.
+
+Graph-JEPA uses a partitioning algorithm called METIS to find groups with relatively few edges crossing between them. The method then expands the groups to recover information near their boundaries. Neighbouring patches can overlap. This matters when an otherwise invisible edge carries the only clue that two regions belong together.
+
+## Predict a point from a position
+
+A joint embedding predictive architecture (JEPA) learns through agreement between representations. Here one encoder processes the context patch. Another supplies targets for the hidden patches. Information about the target location tells the predictor which region it is being asked about.
+
+```mermaid
+flowchart TD
+    A[Whole graph] -->|partition and expand| B[Local patches]
+    B -->|visible patch| C[Context encoder]
+    B -->|hidden patch| D[Target encoder]
+    C -->|add target position| E[Predict two coordinates]
+    D -->|map to hyperbola| F[Target point]
+    E -->|measure error against| F
+```
+
+*The predictor sees the hidden patch’s location while the target encoder sees its contents.*
+
+The authors explore an unusual target. They reduce the target embedding to a scalar angle and use it to specify a point on a unit hyperbola. This is a curve whose horizontal coordinate squared minus its vertical coordinate squared equals one. The predictor outputs two numbers and a smooth absolute-error loss measures their disagreement with the target.
+
+<ExpandableMath
+  client:only="react"
+  equation={"(x,y)=(\\cosh a,\\sinh a)"}
+  explanation={"A single patch angle selects both coordinates. Their squared difference stays fixed as the point moves."}
+  example={{"description": "Where does the hidden patch land?", "values": {"a": 0}, "result": "(x,y)=(1,0)"}}
+  terms={[{"symbol": "a", "name": "Patch angle", "meaning": "Scalar derived from the target embedding."}, {"symbol": "x", "name": "Horizontal position", "meaning": "Half the sum of the two exponentials."}, {"symbol": "y", "name": "Vertical position", "meaning": "Half their difference."}]}
+/>
+
+## How the coordinates behave
+
+The example begins after the angle has been calculated. At zero, the target is one unit to the right of the origin. At an angle of one, the point lies near 1.543 horizontally and 1.175 vertically. Negating the angle reflects the point across the horizontal axis.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Where does the hidden patch land?"
+  inputs={["Patch angle = 1"]}
+  outputs={["Coordinate value"]}
+  steps={[
+    "Start from a scalar summarising the target patch.",
+    "Compute the exponential of the angle and its negative.",
+    "Take half the sum and half the difference to get the coordinates.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "GraphJepa", x: 1 }}
+/>
+
+The Python check verifies the defining identity over several angles. A free prediction can miss the curve, so this check belongs on the constructed targets. It would be a mistake to treat a point on the correct curve as sufficient evidence that the predictor found the right patch.
+
+```python
+from math import cosh, sinh, isclose
+
+def coordinates(angle: float) -> tuple[float, float]:
+    """Construct the two target coordinates from a patch angle."""
+    return cosh(angle), sinh(angle)
+
+for angle in (-1.0, 0.0, 1.0):
+    x, y = coordinates(angle)
+    assert isclose(x * x - y * y, 1.0)
+```
+
+## What counts as a useful graph representation?
+
+[Table 2 of Graph-JEPA](https://arxiv.org/abs/2309.16014) tests 600 pairs of distinct graphs that a common neighbourhood-colouring test cannot distinguish. The model reaches **98.77% mean classification accuracy** on this synthetic benchmark. The authors point out that competing methods in that table use end-to-end supervision, an important difference in training protocol.
+
+There is a limit to what the geometry can buy. Two feature vectors with the same aggregate angle produce exactly the same target. Other information can still survive in the encoder used downstream. Testing the whole representation on new graph labels therefore answers a different question from measuring the two-coordinate training loss.
+
+For a useful ablation, keep the encoder and data fixed and swap structured partitions for random ones. The paper studies that choice in Table 6. [AriGraph](/idea/arigraph/) uses a graph for a different purpose, as a memory whose individual facts can be retrieved.

@@ -1,0 +1,92 @@
+---
+title: "V-JEPA 2.1: Giving visible video patches a training signal"
+subtitle: "V-JEPA 2.1 scores predictions on visible and hidden patches and brings the training signal into intermediate layers."
+claim: "Even the parts of a video left in view can teach a model."
+topic: robots
+date: 2026-03-15
+status: RESEARCH
+category: paper
+impact: "Dense video features"
+readTime: "4m"
+tags:
+  - JEPA
+  - Video
+  - World Models
+  - Robotics
+  - Self-Supervised Learning
+coverImage: /covers/v-jepa-2-1.jpg
+simulation: VJepa21
+pdfUrl: https://arxiv.org/pdf/2603.14482
+githubUrl: https://github.com/facebookresearch/vjepa2
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+Recognising a cup in a video is easier than locating the rim precisely enough to grasp it. V-JEPA 2.1 gives the model a reason to preserve information at individual locations by including visible patches in its prediction loss.
+
+## A good scene description can be a poor map
+
+A video encoder turns small pieces of a clip into vectors called tokens. For recognising an action, a summary over many tokens may be enough. Estimating depth requires a more local answer. Moving a cup a few centimetres toward the camera should change the estimate at its boundary even when the action label is identical.
+
+In [V-JEPA 2](/idea/v-jepa-2/), the predictor learns to estimate features for masked regions. The visible regions supply context. The earlier training signal can pass through those visible tokens indirectly, but it does not explicitly ask the predictor to recover a target at every visible position.
+
+## Why predict something already in view?
+
+The teacher sees the whole scene. A partly masked view of the same patch can have a different representation because neighbouring information is missing. This makes prediction at a visible location meaningful. A trivial copying strategy is still possible, so the authors investigate how strongly to weight the new term.
+
+```mermaid
+flowchart TD
+    A[Video or image] -->|hide patches| B[Visible input]
+    B -->|encode at several depths| C[Predict features]
+    A -->|full view| D[Teacher features]
+    C -->|score hidden positions| E[Masked loss]
+    C -->|score visible positions| F[Context loss]
+    D -->|targets| E
+    D -->|targets| F
+```
+
+*The full view provides targets at visible positions as well as positions hidden from the student.*
+
+The video joint embedding predictive architecture also gets supervision at multiple encoder depths. Separate tokenisers allow images and video to enter a shared training scheme. Model scale and data change too. An improvement between released checkpoints combines all these choices.
+
+## A loss with two denominators
+
+The [paper’s second equation](https://arxiv.org/abs/2603.14482) averages the weighted context errors over visible positions. In this example every visible patch has the same weight. Two masked errors of one and three have mean two. Four context errors of one, two, three and six have mean three.
+
+<AlgorithmBlock
+  client:only="react"
+  title="How much do visible patches count?"
+  inputs={["Visible patch weight = 0.5"]}
+  outputs={["Training loss (feature units)"]}
+  steps={[
+    "Collect the absolute errors for two masked and four visible patches.",
+    "Average each set separately.",
+    "Weight the visible mean and add it to the masked term.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "VJepa21", x: 0.5 }}
+/>
+
+At a weight of 0.5 the total is 3.5. Doubling the number of visible patches by repeating every example leaves both means unchanged. Pooling all six errors into one average would silently change the balance when the masking ratio changes.
+
+```python
+from statistics import mean
+
+def dense_loss(hidden: list[float], visible: list[float],
+               weight: float) -> float:
+    """Combine two nonempty groups of absolute feature errors."""
+    return mean(hidden) + weight * mean(visible)
+
+assert dense_loss([1, 3], [1, 2, 3, 6], 0.5) == 3.5
+```
+
+The plot keeps the features fixed. A larger loss at a higher weight is an arithmetic consequence of adding a term. Whether it buys better features can only be measured after training.
+
+## A small robot test worth reading closely
+
+Table 6 reports ten trials per skill. With a one-step planning horizon, cup grasp success moved from **60% to 70%**. The new system reached 80% with an eight-step horizon and a different search budget. Reported planning time changed from three seconds to fourteen. Pick-and-place remained at 80% across those rows.
+
+Those results make a useful distinction between representation quality and the time spent searching for a move. A clean comparison keeps the planning budget fixed first. A second experiment can then ask whether a better representation makes longer searches worthwhile. Gripper timing also remains a failure mode even when the estimated position is good.

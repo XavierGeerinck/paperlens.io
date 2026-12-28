@@ -1,7 +1,7 @@
 /**
  * Six topics, six paper colours.
  *
- * The colour is the only navigation cue that follows an entry everywhere: its
+ * Category colours follow an entry everywhere, including its
  * plate, its line on the home page, its links, its social card. An entry names
  * its `topic` in the frontmatter; one that does not (an unattended build, an old
  * branch) is placed by its tags instead of failing the page.
@@ -10,12 +10,42 @@
  */
 
 export const TOPICS = {
-  robots: { label: 'Robots and worlds', color: '#FFC400' },
-  memory: { label: 'Memory and speed', color: '#4F93FF' },
-  reasoning: { label: 'Reasoning', color: '#4CC764' },
-  safety: { label: 'Security', color: '#FF7FB2' },
-  models: { label: 'Building models', color: '#B79BFF' },
-  chips: { label: 'Chips and science', color: '#FF8438' },
+  robots: {
+    label: 'Robots and worlds',
+    color: '#FFC400',
+    image: '/covers/v-jepa-2.jpg',
+    description: 'How machines learn from video, predict what will happen next and decide how to move.',
+  },
+  memory: {
+    label: 'Memory and speed',
+    color: '#4F93FF',
+    image: '/covers/arigraph.jpg',
+    description: 'How models remember more and spend less time retrieving what they need.',
+  },
+  reasoning: {
+    label: 'Reasoning',
+    color: '#4CC764',
+    image: '/covers/daoql.jpg',
+    description: 'How agents plan, check their answers and recover from mistakes.',
+  },
+  safety: {
+    label: 'Security',
+    color: '#FF7FB2',
+    image: '/categories/security.jpg',
+    description: 'How engineers detect hidden behaviour and protect private data.',
+  },
+  models: {
+    label: 'Building models',
+    color: '#B79BFF',
+    image: '/covers/lejepa.jpg',
+    description: 'How training choices shape what a model learns from text, images and tables.',
+  },
+  chips: {
+    label: 'Chips and science',
+    color: '#FF8438',
+    image: '/categories/chips.jpg',
+    description: 'From the machines that print chips to the scientific questions those chips help answer.',
+  },
 } as const;
 
 export type Topic = keyof typeof TOPICS;
@@ -71,4 +101,4 @@ export const longDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export const shortDate = (d: Date) =>
-  d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

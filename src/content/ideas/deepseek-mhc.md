@@ -3,7 +3,7 @@ title: DeepSeek mHC Protocol
 subtitle: Solving the Signal Survival problem in deep networks using Manifold Constrained Hyper-Connections.
 claim: "How to pass a signal through a very deep network without losing it."
 topic: models
-date: 2024-02-14
+date: 2025-12-31
 status: ALPHA
 category: paper
 impact: Infinite Depth

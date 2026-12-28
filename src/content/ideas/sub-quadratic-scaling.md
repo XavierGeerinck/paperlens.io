@@ -3,7 +3,7 @@ title: "Breaking the Quadratic Wall: The Rise of Sub-Quadratic Scaling"
 subtitle: "Moving beyond Transformers with Mamba, Jamba, and the shift toward linear-time sequence modeling."
 claim: "Double the text for double the cost, not four times."
 topic: memory
-date: 2026-01-04
+date: 2023-12-01
 status: RESEARCH
 category: paper
 impact: Linear Scaling & Constant Memory Inference

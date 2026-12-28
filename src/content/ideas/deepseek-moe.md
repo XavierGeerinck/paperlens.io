@@ -3,7 +3,7 @@ title: "Advanced Mixture of Experts: The DeepSeek-V3 Architecture"
 subtitle: "Mastering efficiency through Shared Experts and Bias-Driven Load Balancing."
 claim: "671 billion parameters, and only 37 billion switched on at a time."
 topic: models
-date: 2024-12-28
+date: 2024-12-27
 status: RESEARCH
 category: paper
 impact: "Efficient Scaling (671B parameters / 37B active)"

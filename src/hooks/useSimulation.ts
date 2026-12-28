@@ -14,7 +14,7 @@ export interface SimulationConfig<T> {
  */
 export const OnScreen = createContext(false);
 
-export function useSimulation<T extends Record<string, unknown>>({
+export function useSimulation<T extends object>({
 	initialState,
 	tickRate = 200,
 	onTick,
@@ -50,8 +50,7 @@ export function useSimulation<T extends Record<string, unknown>>({
 						// Update History for numbers
 						setHistory((prevHist) => {
 							const newHist = { ...prevHist };
-							Object.keys(newState).forEach((key) => {
-								const value = newState[key];
+							Object.entries(newState).forEach(([key, value]) => {
 								if (typeof value === "number") {
 									if (!newHist[key]) newHist[key] = [];
 									const h = newHist[key];

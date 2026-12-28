@@ -43,7 +43,7 @@ interface Props {
 }
 
 const { entry, hubs, related } = Astro.props;
-const { title, date, tags, simulation, opener, coverImage, webUrl, githubUrl, category } = entry.data;
+const { title, date, tags, simulation, opener, coverImage, webUrl, githubUrl } = entry.data;
 const subtitle = plain(entry.data.subtitle);
 const { color } = TOPICS[topicOf(entry.data)];
 
@@ -63,7 +63,7 @@ const toc = sections.length >= 3 ? sections : headings.filter((h) => h.depth ===
 // --- what the crawlers get -------------------------------------------------
 const breadcrumbs = [
   { name: 'PaperLens', url: '/' },
-  { name: 'Papers', url: '/#papers' },
+  { name: TOPICS[topicOf(entry.data)].label, url: `/categories/${topicOf(entry.data)}/` },
   { name: title, url: `/idea/${entry.slug}/` },
 ];
 
@@ -84,7 +84,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' };
   {date}
   keywords={tags}
   citation={pdfUrls}
-  section={category}
+  section={TOPICS[topicOf(entry.data)].label}
   {breadcrumbs}
   math={hasMath}
   accent={color}

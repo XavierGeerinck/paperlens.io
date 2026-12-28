@@ -1,0 +1,87 @@
+---
+title: "AriGraph: Remembering facts and the episodes that connect them"
+subtitle: "AriGraph connects facts about a changing world to the observations in which they appeared together."
+claim: "An agent can remember where it found a key after moving it."
+topic: memory
+date: 2024-07-05
+status: RESEARCH
+category: paper
+impact: "Retrieval with episodic context"
+readTime: "4m"
+tags:
+  - Knowledge Graphs
+  - Agents
+  - Episodic Memory
+  - World Models
+coverImage: /covers/arigraph.jpg
+simulation: AriGraph
+pdfUrl: https://arxiv.org/pdf/2407.04363
+githubUrl: https://github.com/AIRI-Institute/AriGraph
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A key is now in a backpack. It was under a blue vase when the agent picked it up. Both sentences are useful, but they answer different questions. AriGraph keeps a current map of facts and links it to episodes that explain how the agent learned them.
+
+## The cost of rewriting history
+
+Imagine a text adventure in which several rooms have nearly identical descriptions. An observation says that the key and a note were under the same vase. Later the player takes the key. A summary that replaces the old location with the backpack may erase the clue about the note. An unfiltered transcript leaves both locations competing for attention.
+
+AriGraph gives the agent two ways to remember. Semantic memory stores facts as triples such as key, inside, backpack. Episodic memory stores observations and links them to the triples they contain. As the world changes the agent can revise obsolete facts. An earlier observation still has a useful place in the record.
+
+## Retrieving the surrounding event
+
+The agent begins with a question or a collection of entities. It searches for relevant relationships, then follows the links back to past observations. A directly matching fact can bring an entire scene into view. This is especially helpful when the next clue uses different words from the query.
+
+```mermaid
+flowchart TD
+    A[Observation] -->|extract| B[Facts about objects]
+    A -->|store whole| C[Episode]
+    B -->|link to observation| C
+    D[Question] -->|find relevant facts| B
+    C -->|rank by overlap| E[Context for planning]
+```
+
+*Links from retrieved facts bring back the surrounding observations, including details absent from the query.*
+
+Returning every connected scene would recreate the transcript problem. Equation 1 in the [AriGraph paper](https://arxiv.org/abs/2407.04363) scores each episode by its share of matching facts and a weight that favours richer observations. The text specifies a base-two logarithm. A one-fact episode receives a weight of zero because it adds little beyond the fact already found.
+
+## When two matches lose to one
+
+The short observation in the chart has one match among four facts. Its score is one quarter times two, or 0.5. The longer observation always has two matches. At eight facts its score is 0.75. At sixteen the extra detail has diluted its relevance enough to tie.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Which memory should come back?"
+  inputs={["Facts in the longer memory = 8"]}
+  outputs={["Relevance score"]}
+  steps={[
+    "Count all the facts attached to each episode and those matched by the search.",
+    "Compute the fraction matched and the logarithmic weight.",
+    "Multiply them and rank the episodes by relevance.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "AriGraph", x: 8 }}
+/>
+
+The calculation below takes sets of fact identifiers so repeating a phrase does not buy another match. Returning zero for an empty episode also keeps the division well defined.
+
+```python
+from math import log2
+
+def relevance(facts: set[str], hits: set[str]) -> float:
+    """Rank one observation by the facts shared with a search."""
+    size = max(len(facts), 1)
+    return len(facts & hits) / size * log2(size)
+
+assert relevance({"key", "note", "vase", "door"}, {"key"}) == 0.5
+```
+
+## Memory depends on the task
+
+Table 4 reports normalised TextWorld scores. On Cooking Hard the complete system scored **1.00**, compared with **0.45** after removing episodic memory. On Cleaning the direction reversed, with 0.79 for the full system and 0.92 without episodes. The two tasks reward different kinds of recall.
+
+The distinction suggests a useful test for an assistant with a long memory. Ask where the object is, then ask what else was visible when it was found. Count how often the first answer repeats an obsolete location and how often the second loses the accompanying detail. A single similarity score could reward the same response to both questions. [DAVIS](/idea/davis/) takes the time dimension further by ordering retrieved relationships before planning.
