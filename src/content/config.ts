@@ -25,6 +25,7 @@ const ideasCollection = defineCollection({
     githubUrl: z.string().optional(),
     webUrl: z.string().optional(),
     featured: z.boolean().default(false),
+    announce: z.boolean().default(true),
   }),
 });
 

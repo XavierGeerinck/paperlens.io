@@ -6,6 +6,8 @@ Set `topic` in the article frontmatter to place it on one of the six category pa
 
 The labels, descriptions, colours and illustration paths live in `src/lib/topics.ts`. Adding a key to `TOPICS` makes it available in the content schema. Give at least one entry that topic for its shelf link and page to appear. Adjust the shelf grid in `src/components/CategoryShelf.astro` if the number of categories changes.
 
+Set `announce: false` on archive additions to skip automatic Threads and Discord posts. Manual announcements remain available.
+
 ## Choosing the date
 
 Use the first version of the primary source. For arXiv, read the date next to v1 in the submission history. The identifier and the latest PDF can both show a different month. For a roundup, the first linked paper sets the date. A later conference or journal edition can still be the best PDF to read.
