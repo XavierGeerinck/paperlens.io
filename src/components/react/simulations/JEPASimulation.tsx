@@ -108,7 +108,7 @@ const JEPASimulation: React.FC = () => {
 					startState + (Math.random() - 0.5) * noiseLevel * 2;
 				let currentJepaState = startState; // JEPA encodes to clean latent immediately
 
-				const groundTruthPath = [];
+				const groundTruthPath: number[] = [];
 				const genPath = [];
 				const jepaPath = [];
 

@@ -76,8 +76,19 @@ jobs:
             PREV="$HEAD_SHA^"
           fi
 
+          # Archive additions can opt out without affecting other entries in this deploy.
           ADDED=$(git diff --name-only --diff-filter=A "$PREV" "$HEAD_SHA" -- src/content/ideas/ \
-                  | sed -E 's|src/content/ideas/||; s|\.mdx?$||' | tr '\n' ' ' | xargs || true)
+                  | bun -e '
+                      import { parseFrontmatter } from "./scripts/lib/entries";
+                      const slugs = [];
+                      for (const file of (await Bun.stdin.text()).split("\n")) {
+                        const match = file.match(/\/([a-z0-9-]+)\.mdx?$/);
+                        if (!match) continue;
+                        const entry = parseFrontmatter(await Bun.file(file).text());
+                        if (entry.announce !== "false") slugs.push(match[1]);
+                      }
+                      console.log(slugs.join(" "));
+                    ')
 
           echo "Added since $PREV: ${ADDED:-none}"
           echo "slugs=$ADDED" >> "$GITHUB_OUTPUT"

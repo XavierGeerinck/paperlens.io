@@ -1,0 +1,89 @@
+---
+title: "UI-JEPA: Inferring intent from a sequence of screen actions"
+subtitle: "UI-JEPA learns from missing moments in screen recordings before a language decoder describes what the user was trying to do."
+claim: "The same final screen can follow two very different intentions."
+topic: models
+date: 2024-09-06
+status: RESEARCH
+category: paper
+impact: "Inferring intent from activity"
+readTime: "4m"
+tags:
+  - JEPA
+  - User Interfaces
+  - Video
+  - Vision Language
+coverImage: /covers/ui-jepa.jpg
+simulation: UiJepa
+pdfUrl: https://arxiv.org/pdf/2409.04081
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A phone returns to the contacts list. Did its owner just add a number, delete a duplicate or cancel an edit? The final screenshot offers few clues. UI-JEPA uses a sequence of screens to infer what the person was trying to accomplish.
+
+## A tap can matter more than the background
+
+A screen recording contains enormous repetition. A navigation bar might persist through every frame while a small confirmation message appears only briefly. A model can describe the page in detail and still miss the action that explains why the user visited it.
+
+UI-JEPA adapts a video joint embedding predictive architecture to user interfaces. During self-supervised training it hides parts of a recording and learns to predict their numerical representations from visible context. A language decoder then learns from labelled examples to turn the activity features into a description of intent.
+
+## Hide a region or hide a moment
+
+A spatial mask can cover a button across several frames while leaving most of the layout visible. A temporal mask can remove an entire moment. The model must then use the change between the surrounding screens to infer what happened.
+
+```mermaid
+flowchart TD
+    A[Screen recording] -->|mask time slots| B[Visible frames]
+    B -->|predict hidden features| C[Video training loss]
+    A -->|full view targets| C
+    A -->|trained encoder on complete clips| D[Activity features]
+    D -->|language decoder| E[Intent description]
+```
+
+*Masked video training precedes a supervised stage that turns activity features into an intent description.*
+
+The [UI-JEPA study](https://arxiv.org/abs/2409.04081) compares hiding consecutive time slots with hiding scattered slots. Each temporal patch in this experiment spans two video frames. The best setting in the reported masking sweep used six discrete masked slots. That is an observation about this encoder and data, rather than a universal setting for screen recordings.
+
+## Two clues in twelve slots
+
+Imagine a confirmation button in one slot followed by a success message in the next. The chart assumes the adjacent pair is equally likely to start at any of eleven positions. Hiding six slots in a single block covers five adjacent pairs. The chance of losing both clues is therefore five over eleven.
+
+With six scattered slots sampled without replacement, the first clue has a six in twelve chance of being hidden. Conditional on that, five of the remaining eleven slots are hidden. Multiplying gives five over twenty-two, half the probability of the continuous gap.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Can the model still see the decisive tap?"
+  inputs={["Hidden time slots out of twelve = 6"]}
+  outputs={["Chance both clues disappear (%)"]}
+  steps={[
+    "Choose how many of twelve slots to hide and assume the two clues are adjacent.",
+    "Count adjacent pairs in a gap and compute the conditional probability for a scattered mask.",
+    "Average over eleven possible adjacent clue positions for the gap and compare both probabilities.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "UiJepa", x: 6 }}
+/>
+
+The code computes these probabilities directly. It counts visibility of evidence. A model can sometimes infer the action even if both clues disappear, and it can misread a clue that remains visible.
+
+```python
+def missing_both(hidden: int, n: int = 12) -> tuple[float, float]:
+    """Compare one gap and uniform sampling without replacement."""
+    if not 0 <= hidden <= n or n < 2:
+        raise ValueError("Invalid mask")
+    pairs = max(0, hidden - 1)
+    return pairs / (n - 1), hidden / n * pairs / (n - 1)
+
+assert missing_both(6) == (5 / 11, 5 / 22)
+```
+
+## What counts as a correct intention?
+
+The authors introduce Intent in the Wild, with roughly 1,700 videos across 219 categories, and Intent in the Tame, with 914 videos across ten categories. Table 3 gives an intent similarity score of **64.50** for the larger image setting of UI-JEPA on the few-shot Wild split, close to Claude 3.5 Sonnet at 64.76. Similarity to a reference description does not establish that the person authorised an action.
+
+For an assistant, the distinction matters. Two recordings can look identical until the user cancels. A useful test set would deliberately pair those cases and measure false assumptions of completion. [ERP-JEPA](/idea/erp-jepa/) asks the next question, whether the underlying business record actually changed.

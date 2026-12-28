@@ -1,0 +1,53 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TopBar from '../../components/TopBar.astro';
+import Footer from '../../components/Footer.astro';
+import CategoryShelf from '../../components/CategoryShelf.astro';
+import ClaimList from '../../components/ClaimList.astro';
+import { TOPICS, TOPIC_KEYS, topicOf, type Topic } from '../../lib/topics';
+import { groupByTag } from '../../lib/tags';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('ideas')).sort((a, b) => +b.data.date - +a.data.date);
+  return TOPIC_KEYS.flatMap((topic) => {
+    const entries = all.filter((entry) => topicOf(entry.data) === topic);
+    return entries.length ? [{ params: { topic }, props: { entries, all } }] : [];
+  });
+}
+
+interface Props {
+  entries: CollectionEntry<'ideas'>[];
+  all: CollectionEntry<'ideas'>[];
+}
+
+const { entries, all } = Astro.props;
+const current = Astro.params.topic as Topic;
+const { color, label, description } = TOPICS[current];
+const tags = groupByTag(entries).filter((tag) => tag.entries.length > 1).slice(0, 5);
+---
+
+<BaseLayout title={`${label} — papers and simulations`} {description} accent={color} onPlate
+  breadcrumbs={[
+    { name: 'PaperLens', url: '/' },
+    { name: 'Categories', url: '/#categories' },
+    { name: label, url: `/categories/${current}/` },
+  ]}>
+  <main>
+    <header class="plate tagtop">
+      <TopBar />
+      <h1 class="big">{label}</h1>
+      <p class="lede">{description}</p>
+    </header>
+    <section class="lineup" aria-labelledby="category-title">
+      <h2 id="category-title">{entries.length} {entries.length === 1 ? 'paper' : 'papers'}, newest first</h2>
+      {tags.length > 0 && <p class="singles">
+        Explore across categories{' '}
+        {tags.map((tag, i) => <Fragment><a href={`/tags/${tag.slug}/`}>{tag.label}</a>{i < tags.length - 1 ? ', ' : '.'}</Fragment>)}
+      </p>}
+      <ClaimList {entries} find />
+    </section>
+    <CategoryShelf entries={all} {current} />
+  </main>
+  <Footer />
+</BaseLayout>

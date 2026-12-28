@@ -1,0 +1,90 @@
+---
+title: "LeVJEPA: Learning from video with most patches removed"
+subtitle: "LeVJEPA compares sparse views of a clip through one encoder, reducing the number of tokens that enter the network."
+claim: "A video model can learn from a scattered handful of patches."
+topic: robots
+date: 2026-08-27
+status: RESEARCH
+category: paper
+impact: "Sparse video pretraining"
+readTime: "4m"
+tags:
+  - JEPA
+  - Video
+  - Self-Supervised Learning
+  - Computer Vision
+coverImage: /covers/levjepa.jpg
+simulation: LeVJepa
+pdfUrl: https://arxiv.org/pdf/2608.27395
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A camera records the same wall in hundreds of consecutive frames. Feeding every patch of that wall into a video model can cost more than the information warrants. LeVJEPA discards most patch tokens before encoding a clip and trains the remaining views to agree.
+
+## What survives a sparse view?
+
+A video token represents a small patch of one or more frames. Neighbouring patches often share texture, colour and motion. Even a sparse sample can preserve the outline of a moving person. A brief hand gesture is easier to lose. Redundancy depends on the question a future user will ask.
+
+The [LeVJEPA paper](https://arxiv.org/abs/2608.27395) starts with global and local views of the same clip. It drops a uniformly random selection of patch tokens before the expensive part of the network. The surviving tokens retain positional information so the encoder can relate two patches separated in space or time.
+
+## One encoder for both views
+
+A video joint embedding predictive architecture learns by comparing representations of observations. LeVJEPA uses the same encoder for both views and compares their summary vectors. The local summary is trained toward the global one using mean squared error. Both sides receive gradients.
+
+```mermaid
+flowchart TD
+    A[Video clip] -->|sample| B[Global view]
+    A -->|crop| C[Local views]
+    B -->|drop random patches| D[Shared encoder]
+    C -->|drop random patches| D
+    D -->|compare summaries| E[View agreement]
+    D -->|test batch spread| F[Distribution penalty]
+```
+
+*Only retained patches enter the shared encoder, and the loss compares summaries of different views.*
+
+As in [LeJEPA](/idea/lejepa/), a distributional penalty tests whether projections of the batch resemble a standard normal distribution. That discourages assigning the same summary to every video. A block-causal version of attention also limits how frame tokens can use information from later frames.
+
+## Count the pairs before timing the model
+
+The illustrated global view contains 3,136 patch tokens. At a 95% drop rate about 157 survive. If every retained patch could attend to every other retained patch, including itself, the potential number of ordered pairs falls from nearly ten million to 24,649.
+
+<AlgorithmBlock
+  client:only="react"
+  title="What survives random dropping?"
+  inputs={["Patch tokens dropped (%) = 95"]}
+  outputs={["Share of full view (%)"]}
+  steps={[
+    "Take one global view containing 3,136 patch tokens.",
+    "Round the retained count and square it to count all ordered pairs.",
+    "Express tokens and possible pairs as shares of the original totals.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "LeVJepa", x: 95 }}
+/>
+
+A sequence retaining a fraction $r$ of the tokens has a fraction $r^2$ of the original dense patch pairs. The graph counts possible pairs. It excludes the summary token, the causal mask and the operations that process tokens individually. Real training time also includes reading and decoding the original clips.
+
+```python
+def budget(total: int, drop: float) -> tuple[int, int]:
+    """Count surviving patches and potential dense attention pairs."""
+    if not 0 <= drop <= 1:
+        raise ValueError("Invalid drop fraction")
+    kept = round(total * (1 - drop))
+    return kept, kept ** 2
+
+assert budget(3136, 0.95) == (157, 24649)
+```
+
+## Two fair comparisons give different answers
+
+Holding the number of passes over the same data fixed, the authors report reductions in pretraining computation by factors ranging from 5.6 to 20.8 across model sizes. A different experiment gives each method the same total arithmetic budget and asks what its frozen features can do.
+
+Table 3 reports **61.0%** ImageNet accuracy for LeVJEPA and **51.6%** for V-JEPA 2. On Something-Something v2, which depends heavily on motion, the scores were 40.4% and 42.5% respectively. The ordering changes with the task.
+
+For a camera application, measure performance on events that last only a few frames. Run several random masks over each clip and record how often the prediction changes. A model that reliably recognises the room could still miss the moment someone lets go of an object.

@@ -28,17 +28,22 @@ const rows = entries.map((entry) => {
     claim,
     name: nameOf(entry.data.title),
     when: shortDate(entry.data.date),
+    iso: entry.data.date.toISOString().slice(0, 10),
     minutes: minutes(entry.data.readTime),
     find: [claim, entry.data.title, plain(entry.data.subtitle), TOPICS[topic].label, ...entry.data.tags].join(' ').toLowerCase(),
   };
 });
-const used = Object.entries(TOPICS).filter(([key]) => rows.some((row) => row.topic === key));
+const used = Object.entries(TOPICS)
+  .map(([key, topic]) => ({ key, ...topic, count: rows.filter((row) => row.topic === key).length }))
+  .filter(({ count }) => count);
 ---
 
 {find && (
   <div class="find" role="group" aria-label="Filter papers">
-    {used.map(([key, topic]) => (
-      <button type="button" class="topic" style={`--c:${topic.color}`} data-topic={key} aria-pressed="false">{topic.label}</button>
+    {used.length > 1 && used.map(({ key, label, color, count }) => (
+      <button type="button" class="topic" style={`--c:${color}`} data-topic={key} aria-pressed="false">
+        {label} · {count}
+      </button>
     ))}
     <input type="search" placeholder="Search the papers" aria-label="Search the papers" autocomplete="off" />
   </div>
@@ -48,7 +53,7 @@ const used = Object.entries(TOPICS).filter(([key]) => rows.some((row) => row.top
     <li data-topic={row.topic} data-find={find ? row.find : undefined}>
       <a href={`/idea/${row.slug}/`} style={`--c:${TOPICS[row.topic].color};--s:${claimSize(i + from)}`}>
         <span class="claim">{row.claim}</span>
-        <span class="meta"><b>{row.name}</b>, {row.when}, {row.minutes} min</span>
+        <span class="meta"><b>{row.name}</b>, <time datetime={row.iso}>{row.when}</time>, {row.minutes} min</span>
       </a>
     </li>
   ))}

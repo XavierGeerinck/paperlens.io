@@ -1,0 +1,92 @@
+---
+title: "PluRel: Generating linked databases for relational models"
+subtitle: "PluRel generates schemas, relationships and values in stages so researchers can vary the diversity of training databases."
+claim: "Invented databases can help a model learn from real ones."
+topic: models
+date: 2026-02-03
+status: RESEARCH
+category: paper
+impact: "Synthetic pretraining across databases"
+readTime: "4m"
+tags:
+  - Relational Learning
+  - Tabular Data
+  - Synthetic Data
+  - Foundation Models
+coverImage: /covers/plurel.jpg
+simulation: PluRel
+pdfUrl: https://arxiv.org/pdf/2602.04029
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+Making up a million sales is easy. Making up the customers, purchases and products so that a model can learn something useful from their relationships is harder. PluRel generates the connections first, then lets those connections influence the values in individual cells.
+
+## A join can reveal a bad generator
+
+Suppose a shop has two groups of customers and two groups of products. A generator can reproduce every column histogram while assigning each order to a random customer. Counts, amounts and dates might all look plausible. Join the tables and the preference of each group for particular products has disappeared.
+
+This matters for a relational foundation model, which learns across linked tables. Its training examples should contain relationships worth following. Real production databases are difficult to share and a single large database provides only one arrangement of tables. PluRel gives researchers separate control over size and diversity.
+
+## Build a database from the outside in
+
+The first stage samples a schema, a graph whose nodes represent tables and whose edges represent references. The second stage assigns primary keys to identify individual rows. Each foreign key then points to a row in a parent table. A hierarchical block model groups rows and varies how strongly different groups connect.
+
+```mermaid
+flowchart TD
+    A[Sample schema] -->|tables and references| B[Assign row identifiers]
+    B -->|sample parent links| C[Connected rows]
+    C -->|condition on related rows| D[Generate cell values]
+    D -->|hide selected values| E[Prediction task]
+```
+
+*Sampling links before values lets related rows share statistical structure.*
+
+Finally, conditional mechanisms generate feature values. A value can depend on earlier features and information from connected rows. The direction of generation gives the synthetic data a known dependency structure. It does not show that a similar dependency in a production database has the same cause.
+
+## Try two customer groups
+
+Algorithm 2 in the [PluRel paper](https://arxiv.org/abs/2602.04029) samples parent rows using hierarchical groups. The simulation reduces that process to two equally sized groups. If an order points to its matching group with probability $p$, the expected number of matching links among 100 orders is $100p$. The sum of both curves stays at 100.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Who placed the orders?"
+  inputs={["Preference for the matching group (%) = 80"]}
+  outputs={["Expected links from 100 orders"]}
+  steps={[
+    "Place one hundred orders in a single group.",
+    "Assign a probability to each of two equally sized parent groups.",
+    "Multiply each probability by the order count to obtain expected links.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "PluRel", x: 80 }}
+/>
+
+The chart shows expectations. The code samples actual foreign keys. Repeating the experiment with different seeds changes the counts even when the underlying probabilities stay fixed. Every sampled key still points to an existing customer.
+
+```python
+from random import Random
+
+def parents(count: int, preference: float, seed: int) -> list[int]:
+    """Draw valid keys from two groups of ten customers each."""
+    rng = Random(seed)
+    keys = []
+    for _ in range(count):
+        offset = 0 if rng.random() < preference else 10
+        keys.append(offset + rng.randrange(10))
+    return keys
+
+assert all(0 <= k < 20 for k in parents(100, 0.8, 42))
+```
+
+## Bigger and more varied are separate experiments
+
+The authors vary the number of synthetic databases from eight to 1,024 alongside the total amount of training data. With a fixed budget, adding more databases leaves fewer examples from each. Repeating the same few databases risks overfitting. A useful scaling experiment changes both quantities.
+
+Table 1 reports a mean classification ranking score of **69.2** for real data alone, **68.5** for synthetic data alone and **70.4** for synthetic pretraining followed by real data. Scores use the area under the receiver operating characteristic curve on a 100-point scale. Each real test database was held out of the corresponding real training set.
+
+The average hides individual losses. On one click prediction task the combined model fell from 54.7 to 47.9. A practical evaluation should include a held-out schema and its hardest tasks. [KumoRFM-2](/idea/kumorfm-2/) shows why preserving the time at which each link became available matters too.

@@ -1,0 +1,87 @@
+---
+title: "GAVEL: Checking robot plans before the robot moves"
+subtitle: "GAVEL checks proposed actions against a graph of rooms, objects and rules, then repairs mistakes that have a clear fix."
+claim: "A robot can spot the missing step in a plan before it moves."
+topic: robots
+date: 2026-09-16
+status: RESEARCH
+category: paper
+impact: "Verified plans under uncertainty"
+readTime: "4m"
+tags:
+  - Robotics
+  - Planning
+  - Knowledge Graphs
+  - World Models
+  - Agents
+coverImage: /covers/gavel.jpg
+simulation: Gavel
+pdfUrl: https://arxiv.org/pdf/2609.19315
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A plan says to take a mug from a cupboard. The cupboard is closed. GAVEL can insert an opening action, check what the change makes possible and remember to close the door again. A language model need only revisit the plan when the graph cannot settle the mistake.
+
+## A plausible list can be impossible
+
+Reading a recipe, a person supplies dozens of unstated steps. A robot has to account for them explicitly. Can the hand reach the object? Is it already holding something? Will opening the container leave the room in an unacceptable state at the end of the task?
+
+GAVEL represents objects and their relationships as a graph. An action has preconditions, facts that must hold before it runs, and effects, facts that change afterward. A proposed list of actions can run against a copy of that graph. A failed check identifies the first point where the plan and the known world disagree.
+
+## When another model call helps
+
+```mermaid
+flowchart TD
+    A[Language model plan] -->|simulate| B[Graph of objects and actions]
+    B -->|missing precondition| C[Apply a known repair]
+    C -->|check again| B
+    B -->|unclear intent| D[Ask for a revised plan]
+    B -->|valid| E[Choose next task]
+```
+
+*GAVEL tries a local repair when a missing condition has a known remedy.*
+
+A closed container has a straightforward remedy. Picking which of two mugs a person meant may require another interpretation of the instruction. GAVEL separates these cases, tracks failed attempts at repair and checks the resulting state against the goal. It also tracks obligations such as restoring a container after use.
+
+There is a second problem. A perfectly valid task might start in the wrong room. When an object has yet to be observed, GAVEL keeps a probability distribution over rooms. It uses expected travel and search costs to order remaining tasks, then revisits the choice as observations arrive.
+
+## A key in one of two rooms
+
+The kitchen is two metres away and the hall is four. Walking from either room to the other costs five metres. Assume the key is in exactly one room and a visit always finds it if present. If the probability of the hall is $p$, the kitchen-first route costs $2+5p$ metres on average. The hall-first route costs $4+5(1-p)$.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Where should the robot look first?"
+  inputs={["Chance the key is in the hall (%) = 65"]}
+  outputs={["Expected travel distance (m)"]}
+  steps={[
+    "Put the key in one of two rooms and assign each a probability.",
+    "Multiply the distance between rooms by the chance of a miss.",
+    "Add each first trip to its expected extra walk.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "Gavel", x: 65 }}
+/>
+
+At 70% both routes cost 5.5 metres in expectation. Beyond that point, the longer initial walk pays for itself. This example isolates a single search decision. The paper also models the cost of covering a room and transitions between multiple tasks.
+
+```python
+def distances(p_hall: float) -> tuple[float, float]:
+    """Expected metres when the second room is visited only on a miss."""
+    if not 0 <= p_hall <= 1:
+        raise ValueError("Expected a probability")
+    return 2 + 5 * p_hall, 4 + 5 * (1 - p_hall)
+
+assert distances(0.7) == (5.5, 5.5)
+```
+
+## What the graph bought
+
+On the BEHAVIOR-1K simulation benchmark, the [GAVEL study](https://arxiv.org/abs/2609.19315) evaluates 100 long tasks and 500 instructions that combine tasks. With Qwen3-8B, the full system raised reported single-task success from 41.2% to 91.8%. Multi-task success went from 19.9% to 92.6%. The authors separately attribute about 5.4% shorter travel to distributional belief reasoning compared with a static variant.
+
+Those measurements answer different questions. A repair can rescue a task even when it makes the route longer. Better ordering can shorten a route that would have succeeded anyway. A useful replay test should record both outcomes and inject an incorrect room belief. A verifier can certify a perfectly coherent sequence against stale facts. [AriGraph](/idea/arigraph/) explores how an agent might keep those facts up to date.

@@ -1,0 +1,92 @@
+---
+title: "V-JEPA 2: Planning robot movements in video feature space"
+subtitle: "V-JEPA 2 learns from video, then uses recorded robot actions to predict which movements would bring a scene closer to a goal image."
+claim: "A robot can compare possible moves without drawing the future."
+topic: robots
+date: 2025-06-11
+status: RESEARCH
+category: paper
+impact: "Action-conditioned visual planning"
+readTime: "4m"
+tags:
+  - JEPA
+  - World Models
+  - Robotics
+  - Video
+  - Planning
+coverImage: /covers/v-jepa-2.jpg
+simulation: VJepa2
+pdfUrl: https://arxiv.org/pdf/2506.09985
+githubUrl: https://github.com/facebookresearch/vjepa2
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A photograph shows a gripper next to a cup. A second photograph shows where it should end up. V-JEPA 2 can help a robot choose a movement by comparing predicted features with the features of the goal photograph. No intermediate movie has to be rendered.
+
+## Watching is only half of control
+
+Video provides countless examples of hands approaching objects, closing around them and lifting them. The viewer rarely knows which motor commands produced the motion. A robot needs that missing connection. Seeing a cup move and knowing how to make it move are distinct learning problems.
+
+The [V-JEPA 2 study](https://arxiv.org/abs/2506.09985) separates the two. The initial video joint embedding predictive architecture learns from an image and video collection containing over a million hours of video. It predicts representations of masked regions. These are learned features that describe the scene in a form a network can compare numerically.
+
+A second stage introduces robot trajectories from DROID, a dataset of recorded interactions. Roughly 62 hours of these recordings help train an action-conditioned predictor called V-JEPA 2-AC. The action input makes it possible to ask what would happen under two different commands from the same observation.
+
+## Rehearse several moves and take one
+
+```mermaid
+flowchart TD
+    A[Current camera image] -->|encode| B[Current features]
+    B -->|simulate candidate actions| C[Predicted final features]
+    D[Goal image] -->|encode| E[Goal features]
+    C -->|compare| F[Score each sequence]
+    E -->|compare| F
+    F -->|execute first action| A
+```
+
+*After the first real movement, another camera image gives the planner a fresh starting point.*
+
+The planner samples candidate action sequences and predicts where each would finish. Equation 5 measures the absolute difference between the predicted and desired representations, summed over coordinates. A search procedure refines the candidates around the best ones. Then the robot takes the first action and observes the scene again.
+
+This loop is known as model predictive control. It gives the planner a chance to correct an error before a long sequence of imagined movements becomes a long sequence of real mistakes.
+
+## A reach in two numbers
+
+The example keeps two features per image. The short reach predicts the pair (2, 1). The long reach predicts (8, 2). A goal of (7, 1) gives a cost of five for the first candidate and two for the second. The second coordinate explains why even a perfect horizontal match can leave some error.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Which reach fits the goal image?"
+  inputs={["Goal feature = 7"]}
+  outputs={["Sum of absolute differences"]}
+  steps={[
+    "Encode the goal and predict the final features of two reaches.",
+    "Measure the absolute gap in each coordinate.",
+    "Sum each list of gaps and choose the lower score.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "VJepa2", x: 7 }}
+/>
+
+Both candidates must use the same encoder and feature scale. Multiplying one coordinate by a hundred changes what the planner treats as important. These toy units describe features whose values have no direct conversion to centimetres.
+
+```python
+def goal_cost(predicted: list[float], goal: list[float]) -> float:
+    """Compare final features for one proposed action sequence."""
+    return sum(abs(p - g) for p, g in zip(predicted, goal, strict=True))
+
+candidates = {"short": [2, 1], "long": [8, 2]}
+goal = [7, 1]
+choice = min(candidates, key=lambda a: goal_cost(candidates[a], goal))
+assert choice == "long"
+```
+
+## The difference between reaching and grasping
+
+In the two-lab evaluation the action-conditioned system reached the target in every reported reach trial. Mean grasp success was **65% for the cup and 25% for the box**. The experiments used ten trials per task in each laboratory. An apparently small change in the object can introduce a different contact problem.
+
+Replanning also has a cost. Sampling more trajectories can improve the proposed action while delaying the next observation. A useful deployment test would measure both elapsed planning time and grasp success on held-out objects. [V-JEPA 2.1](/idea/v-jepa-2-1/) investigates a related limitation, how precisely the representation preserves local details such as an object’s depth.

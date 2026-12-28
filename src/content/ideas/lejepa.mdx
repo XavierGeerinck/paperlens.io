@@ -1,0 +1,100 @@
+---
+title: "LeJEPA: Detecting representation collapse with random projections"
+subtitle: "LeJEPA compares views of one image while checking whether a batch of embeddings spreads out in many directions."
+claim: "A model that gives every image the same answer leaves a telltale pattern."
+topic: models
+date: 2025-11-11
+status: RESEARCH
+category: paper
+impact: "Distributional regularisation"
+readTime: "4m"
+tags:
+  - JEPA
+  - Self-Supervised Learning
+  - Representation Learning
+  - Computer Vision
+coverImage: /covers/lejepa.jpg
+simulation: LeJepa
+pdfUrl: https://arxiv.org/pdf/2511.08544
+githubUrl: https://github.com/galilai-group/lejepa
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+import ExpandableMath from '../../components/react/ExpandableMath';
+
+## Executive Summary
+
+A model can make two crops of every image agree by returning the same answer for all of them. LeJEPA tests for that failure by looking at many images at once. A collapsed batch casts a narrow shadow in every direction.
+
+## Agreement has a loophole
+
+In self-supervised learning, an image supplies its own training examples. A close crop of a bicycle and a wider view of the same scene should share some information. A joint embedding predictive architecture (JEPA) compares numerical descriptions of these views. If the descriptions are identical everywhere, an agreement loss alone gives the model a perfect score.
+
+LeJEPA adds a distributional target. Across different examples the authors want a cloud of features resembling an isotropic Gaussian. That means a bell-shaped distribution centred on zero with the same spread along every unit direction. Their theoretical argument connects this choice to downstream prediction risk under the assumptions in the paper.
+
+## Inspect the shadows
+
+Testing a high-dimensional cloud directly is difficult. Sketched Isotropic Gaussian Regularization (SIGReg) samples random directions and projects the embeddings onto each one. Every projection is a list of ordinary numbers. If the cloud really follows the target distribution, each list should resemble a standard normal sample.
+
+```mermaid
+flowchart TD
+    A[Two crops per image] -->|shared encoder| B[Embeddings]
+    B -->|compare crops of one image| C[Agreement loss]
+    B -->|project the batch| D[One dimensional samples]
+    D -->|compare with normal distribution| E[Distribution penalty]
+    C -->|combine| F[Training objective]
+    E -->|combine| F
+```
+
+*One term brings views of each image together while the other tests the distribution across images.*
+
+The [paper’s Algorithm 1](https://arxiv.org/abs/2511.08544) uses a test based on characteristic functions. A characteristic function records averages of waves at different frequencies. A standard normal distribution has an especially convenient answer. At frequency one, its cosine average is about 0.607 and its sine average is zero.
+
+## A deliberately weak test
+
+Take two projected values equally far from zero on opposite sides. Their sines cancel. Their cosines match. At a distance of zero the cosine average is one, leaving a clear discrepancy from the target.
+
+<ExpandableMath
+  client:only="react"
+  equation={"D(a)=(\\cos a-e^{-1/2})^2"}
+  explanation={"At frequency one, a symmetric pair leaves only the squared error of the cosine average."}
+  example={{"description": "How can a batch reveal collapse?", "values": {"a": 0}, "result": "D(0)=(1-0.607)^2\\approx 0.155"}}
+  terms={[{"symbol": "a", "name": "Spread", "meaning": "Distance of each projected value from zero."}, {"symbol": "D", "name": "Discrepancy", "meaning": "One contribution to the test before weighting and integration."}]}
+/>
+
+<AlgorithmBlock
+  client:only="react"
+  title="How can a batch reveal collapse?"
+  inputs={["Distance from zero = 0.9"]}
+  outputs={["Squared discrepancy at one frequency"]}
+  steps={[
+    "Project a batch to two opposite values and choose frequency one.",
+    "Average their cosines and evaluate the Gaussian target.",
+    "Square the mismatch and compare it with a constant encoder.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "LeJepa", x: 0.9 }}
+/>
+
+Near 0.92 the discrepancy almost disappears. The batch still consists of only two distinct values. This is the reason to inspect a range of frequencies and directions. A single successful check cannot establish a distribution. The Python example retains both sine and cosine so it also works for an asymmetric sample.
+
+```python
+from math import cos, exp, sin
+from statistics import mean
+
+def discrepancy(sample: list[float], t: float) -> float:
+    """One unweighted frequency of the projected normality test."""
+    real = mean(cos(t * x) for x in sample)
+    imag = mean(sin(t * x) for x in sample)
+    return (real - exp(-t * t / 2)) ** 2 + imag ** 2
+
+assert discrepancy([-0.9, 0.9], 1) < discrepancy([0, 0], 1)
+```
+
+## What the extra work buys
+
+The authors report **79% ImageNet-1K accuracy** with a large vision transformer and a linear classifier trained on frozen features. A frozen test asks how easily a new classifier can use the learned information without letting it reshape the encoder.
+
+The test is linear in batch size for fixed projection and frequency counts. A larger batch gives better estimates but consumes memory. More directions increase the chance of catching a weak axis and add computation. An implementation should track the agreement loss and distribution penalty separately. If one falls and the other climbs, the combined number can hide the change. [LeVJEPA](/idea/levjepa/) applies the same tradeoff to sparse samples of video.

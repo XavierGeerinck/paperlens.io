@@ -3,7 +3,7 @@ title: "AlphaGenome"
 subtitle: "A unifying long-context DNA model for base-resolution regulatory prediction and variant scoring."
 claim: "Read a million letters of DNA and predict what one mutation changes."
 topic: chips
-date: 2026-01-29
+date: 2025-06-27
 status: RESEARCH
 category: deep-dive
 impact: "Genome-scale regulatory insight"
@@ -28,7 +28,7 @@ import ExpandableMath from "../../components/react/ExpandableMath";
 ## AlphaGenome: AI for better understanding the genome
 
 ### Executive Summary
-AlphaGenome is a DNA sequence model that ingests up to one million base pairs and predicts thousands of regulatory properties at base-level resolution. It unifies long-range context, multimodal outputs, and fast variant scoring, enabling a single model call to estimate how a mutation affects expression, splicing, accessibility, and 3D chromatin contacts across diverse tissues. The system builds on Enformer and complements AlphaMissense, and was trained using large public consortia datasets (ENCODE, GTEx, 4D Nucleome, FANTOM5). It is released for non-commercial research via an API, with strong performance across benchmark suites.
+The [original AlphaGenome preprint](https://www.biorxiv.org/content/10.1101/2025.06.25.661532v1) describes a DNA sequence model that ingests up to one million base pairs and predicts thousands of regulatory properties at base-level resolution. It unifies long-range context, multimodal outputs, and fast variant scoring, enabling a single model call to estimate how a mutation affects expression, splicing, accessibility, and 3D chromatin contacts across diverse tissues. The system builds on Enformer and complements AlphaMissense, and was trained using large public consortia datasets (ENCODE, GTEx, 4D Nucleome, FANTOM5). It is released for non-commercial research via an API, with strong performance across benchmark suites.
 
 ### The Problem
 Most genome models struggle to see both far and fine. Long-range regulatory elements can lie hundreds of thousands of bases away from a gene, while regulatory signals (motifs, splice junctions) require base-level precision. Previous models typically traded off sequence length for resolution, limiting either context or detail and forcing researchers to stitch together multiple task-specific models.

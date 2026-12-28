@@ -1,0 +1,89 @@
+---
+title: "JEPA-VLA: Adding predictive video features to robot policies"
+subtitle: "JEPA-VLA lets a robot policy consult a pretrained video encoder through gated attention while following a language instruction."
+claim: "A robot can use clues from video to decide how to move."
+topic: robots
+date: 2026-02-12
+status: RESEARCH
+category: paper
+impact: "Gated fusion of predictive features"
+readTime: "4m"
+tags:
+  - JEPA
+  - Robotics
+  - Video
+  - Vision-Language-Action
+coverImage: /covers/jepa-vla.jpg
+simulation: JepaVla
+pdfUrl: https://arxiv.org/pdf/2602.11832
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A still image can tell a robot which bowl is yellow. Video can teach it what normally happens as a gripper approaches the rim. JEPA-VLA combines these sources of information while giving an existing robot policy control over how much extra information enters its computation.
+
+## Why the visual encoder matters
+
+A vision-language-action model takes visual observations and an instruction and produces robot commands. Its visual encoder may have learned from pairs of photographs and captions. This is a useful starting point for matching names to objects. A caption rarely specifies how far the fingers should close or which way a bowl will slide.
+
+The authors investigate whether predictive video features carry information about how successful interactions unfold. They use [V-JEPA 2](/idea/v-jepa-2/), a video joint embedding predictive architecture trained to predict hidden visual features. Its experience with motion comes from pretraining. The policy still needs demonstrations that connect the task to actions on the robot.
+
+## Give the policy a choice
+
+One way to combine the streams is to concatenate their tokens. This changes the input seen by a pretrained policy. A policy that already learned relationships between its visual and language tokens may struggle to adjust to the new sequence.
+
+```mermaid
+flowchart TD
+    A[Image and instruction] -->|existing policy| B[Policy queries]
+    C[Visual input] -->|video pretrained encoder| D[Keys and values]
+    B -->|query| E[Gated cross attention]
+    D -->|supply evidence| E
+    E -->|update policy features| F[Action output]
+```
+
+*Policy features query a second source of visual information at selected layers.*
+
+In the gated version, existing tokens provide queries. Video features supply keys and values. Cross-attention compares a query with the keys and mixes the corresponding values. A gate controls the resulting update. The paper inserts these layers at intervals, which limits the extra memory and inference cost.
+
+## One coordinate of a gated update
+
+Suppose an existing feature is 0.2 and a useful target for this example is 0.8. The video branch proposes an update of one unit. Taking six tenths of the update closes the gap. Taking the entire update overshoots it.
+
+<AlgorithmBlock
+  client:only="react"
+  title="When does a video cue help?"
+  inputs={["Strength of video update (%) = 60"]}
+  outputs={["Absolute error in one feature"]}
+  steps={[
+    "Set a reference feature and an initial policy feature.",
+    "Scale the illustrative video contribution and add it to the original.",
+    "Compare absolute errors before and after the update.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "JepaVla", x: 60 }}
+/>
+
+The chart isolates a scalar residual addition. A real network learns its gates, operates on vectors and optimises action predictions. It has no access to the illustrative target at deployment. The example explains why a potentially useful signal still benefits from control over its magnitude.
+
+```python
+def gated_error(base: float, video: float, gate: float,
+                target: float) -> tuple[float, float]:
+    """Compare one feature before and after a scaled residual."""
+    fused = base + gate * video
+    return abs(base - target), abs(fused - target)
+
+before, after = gated_error(0.2, 1.0, 0.6, 0.8)
+assert after < before
+```
+
+## The baseline changes the interpretation
+
+[Table 3 of JEPA-VLA](https://arxiv.org/abs/2602.11832) reports **96.40% mean task success** across four LIBERO suites with video fusion. The authors’ own OpenVLA-OFT baseline scored 90.30%, giving a gain of 6.10 percentage points. The original OpenVLA-OFT publication reported 95.35% under its own setup. Comparing against that number gives a much smaller numerical gap.
+
+These are two different comparisons. The paired implementation helps isolate the modification. The published baseline helps judge how competitive the resulting system is. Reporting both makes the result easier to interpret.
+
+A practical robot test should also include a tight deadline. Time the visual encoders, fusion layers and action head together. A delayed command can miss a moving object even when the predicted movement would have worked on the original frame.

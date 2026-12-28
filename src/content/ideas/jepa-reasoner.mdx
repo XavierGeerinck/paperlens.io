@@ -1,0 +1,92 @@
+---
+title: "JEPA-Reasoner: Separating a reasoning trajectory from its wording"
+subtitle: "JEPA-Reasoner predicts a sequence of internal states and trains a separate Talker to express that sequence in words."
+claim: "A model can make a writing mistake without feeding it into its next calculation."
+topic: reasoning
+date: 2025-12-22
+status: RESEARCH
+category: paper
+impact: "Separating prediction from reconstruction"
+readTime: "4m"
+tags:
+  - JEPA
+  - Latent Reasoning
+  - Language Models
+  - Reasoning
+coverImage: /covers/jepa-reasoner.jpg
+simulation: JepaReasoner
+pdfUrl: https://arxiv.org/pdf/2512.19171
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+Suppose a calculator holds five in memory but prints eight. A reader who doubles the printout gets sixteen. The calculator can still double its stored value and obtain ten. JEPA-Reasoner explores a similar separation between computing a sequence of internal states and expressing those states in text.
+
+## When the transcript becomes input
+
+An autoregressive language model produces a token, a small piece of text, and uses the resulting sequence to help predict the next token. If a digit changes during generation, the new digit becomes part of the context. Later calculations can inherit an error even when the earlier internal representation contained useful information.
+
+The [JEPA-Reasoner paper](https://arxiv.org/abs/2512.19171) asks what happens when the part responsible for continuing a calculation operates on continuous vectors. These vectors are called latent states because the reader never directly sees them. A separate component called the Talker reconstructs the visible answer.
+
+## Where the paths split
+
+The joint embedding predictive architecture learns to predict subsequent representations. The authors use a target encoder and a cosine-based training objective, which compares the directions of predicted and target vectors. The Talker trains separately with the reasoner frozen.
+
+```mermaid
+flowchart TD
+    A[Prompt] -->|encode| B[Initial state]
+    B -->|predict| C[Next internal state]
+    C -->|continue prediction| D[Later internal states]
+    B -->|supply trajectory| E[Talker]
+    C -->|supply trajectory| E
+    D -->|supply trajectory| E
+    E -->|reconstruct| F[Written answer]
+```
+
+*The reasoning path continues through internal states without a return edge from the written answer.*
+
+The paper describes two reconstruction designs. A simpler decoder reads a sequence of latent vectors for tasks that require little additional context. The context-aware design adds an encoder for language tasks. In both cases the reasoner can advance without waiting for a sampled word to be fed back.
+
+## Inject exactly one error
+
+The chart holds the correct state at five and adds an error only to its written copy. The next operation doubles its input. An error of three in the written number creates an error of six when the text is read back. The separate path still receives five.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Where can a writing error travel?"
+  inputs={["Error in the written number = 3"]}
+  outputs={["Absolute error in next internal value"]}
+  steps={[
+    "Begin with a state of five and introduce an error only in its written copy.",
+    "Double the written value in one system and the internal value in the other.",
+    "Measure each next state against ten.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "JepaReasoner", x: 3 }}
+/>
+
+This toy calculation is a test of the arrows in the diagram. A learned model might encode five incorrectly in the first place. It might also preserve the right value internally and produce the wrong final text. Neither problem is ruled out by the missing feedback connection.
+
+```python
+def next_errors(state: float, typo: float) -> tuple[float, float]:
+    """Inject a transcription error while preserving the original state."""
+    written = state + typo
+    expected = 2 * state
+    read_back = 2 * written
+    retained = 2 * state
+    return abs(read_back - expected), abs(retained - expected)
+
+assert next_errors(5, 3) == (6, 0)
+```
+
+## A large relative gain needs a denominator
+
+Table 5 reports accuracy on GSM8K, a set of grade-school maths problems. With eight examples in the prompt, the paired system scored **51.9%**, against **20.8%** for the authors’ transformer baseline. Subtracting gives 31.1 percentage points. Dividing that gain by the baseline gives the paper’s headline relative improvement of about 149.5%.
+
+In the five-example setup the corresponding scores were 39.4% and 20.7%. The prompt setting matters. These results compare specific models and training conditions and cannot establish how a larger production model would behave.
+
+A useful follow-up would corrupt a token after reconstruction and then separately perturb a latent state. Measuring later states and final answers under both interventions would distinguish an isolated wording error from a failure of the computation itself. [VL-JEPA](/idea/vl-jepa/) uses a similar separation to decide when words need to be generated at all.

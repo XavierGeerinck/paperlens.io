@@ -1,0 +1,92 @@
+---
+title: "Tabular JEPA: A stable extra objective that lost to a simpler baseline"
+subtitle: "A study across 147 datasets separates a stable training objective from evidence that it improves predictions."
+claim: "Learning a second task made this table model slower and often less accurate."
+topic: models
+date: 2026-09-22
+status: RESEARCH
+category: paper
+impact: "Testing representation collapse"
+readTime: "4m"
+tags:
+  - JEPA
+  - Tabular Data
+  - Self-Supervised Learning
+  - Foundation Models
+coverImage: /covers/tabular-jepa.jpg
+simulation: TabularJepa
+pdfUrl: https://arxiv.org/pdf/2609.25541
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A table model can learn to fill an empty cell and also learn how revealing the answer changes its internal picture of the table. The second task proved surprisingly hard to keep alive. Once the researchers solved that problem, the simpler model still won more often.
+
+## A shortcut to a perfect score
+
+Suppose a spreadsheet contains city, country and currency. Hide the currency and train a model to predict it. A useful answer must distinguish Tokyo from Paris. Now replace the target with a vector produced by another copy of the model. If both copies produce the same vector for every city, the prediction error can vanish.
+
+This is representation collapse. The training score improves while useful distinctions disappear. A joint embedding predictive architecture (JEPA) needs some way to prevent the model from taking this shortcut. In a table, the ordinary task of predicting a cell value supplies a second source of evidence.
+
+## Give the value head its own path
+
+In the successful wiring, the value head reads the encoder’s table of features directly. A separate predictor works from visible context and mask tokens, placeholders for hidden cells. A slowly updated copy of the encoder provides its targets. This teacher follows an exponential moving average of the training weights.
+
+```mermaid
+flowchart TD
+    A[Masked table] -->|encode| B[Cell features]
+    B -->|value head| C[Cell prediction]
+    B -->|visible context| D[Predictor]
+    E[Teacher on full table] -->|subtract masked teacher| F[Difference target]
+    D -->|compare prediction| G[Latent loss]
+    F -->|normalise and freeze| G
+```
+
+*The value head reads encoder features directly while a separate predictor learns the change caused by revealing cells.*
+
+For a hidden position the teacher processes both the complete table and the masked version. Subtracting the second vector from the first isolates the change. The paper normalises this difference across feature dimensions and blocks gradients through the target. An update can then change the learner without directly moving the answer it is chasing.
+
+## A difference that ignores the background
+
+Take two three-dimensional feature vectors. The first coordinate includes a large contribution shared by both views. The hidden cell adds two units there, removes one from the second coordinate and leaves the third unchanged. Moving the slider changes the shared contribution.
+
+<AlgorithmBlock
+  client:only="react"
+  title="What did the hidden cell contribute?"
+  inputs={["Shared context feature = 4"]}
+  outputs={["First feature before normalisation"]}
+  steps={[
+    "Encode the same table with and without a visible answer.",
+    "Subtract the masked representation coordinate by coordinate.",
+    "Compare the first raw coordinate before layer normalisation.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "TabularJepa", x: 4 }}
+/>
+
+The chart stops just before normalisation. The code finishes the operation by centring the difference and dividing by its spread. A vector with identical coordinates would become all zeros. That is why a useful diagnostic tracks variation across many examples as well as the training loss.
+
+```python
+from math import sqrt
+
+def target(full: list[float], masked: list[float]) -> list[float]:
+    """Layer-normalise the difference of two frozen teacher outputs."""
+    diff = [a - b for a, b in zip(full, masked, strict=True)]
+    mean = sum(diff) / len(diff)
+    var = sum((x - mean) ** 2 for x in diff) / len(diff)
+    return [(x - mean) / sqrt(var + 1e-5) for x in diff]
+
+assert target([6, 0, 3], [4, 1, 3]) == target([10, 0, 3], [8, 1, 3])
+```
+
+## A fair stopping rule changes the question
+
+At a fixed number of updates the baseline was still improving. The [study](https://arxiv.org/abs/2609.25541) therefore trained each model until its progress levelled off. The extra objective took **1.42 times as many steps** and **1.66 times as much elapsed time** to reach that point.
+
+Across 147 real datasets the combined system recorded 32 classification wins against 70 losses and eight regression wins against 24 losses. Other comparisons did not count as decisive wins or losses. These counts describe the direction of the differences. The paper reports a smaller gap on classification.
+
+Each arm had one training run. Repeating the experiment with several seeds would help separate the effect of this wiring from training variability. [LeJEPA](/idea/lejepa/) tackles the collapse problem by measuring the distribution of embeddings directly, a useful alternative for the next controlled experiment.

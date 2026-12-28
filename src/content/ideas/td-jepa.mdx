@@ -1,0 +1,99 @@
+---
+title: "TD-JEPA: Learning long-term predictions before choosing a reward"
+subtitle: "TD-JEPA learns discounted predictions of future features from recorded transitions, then uses a new reward to select a policy."
+claim: "An agent can study where actions lead before it knows the goal."
+topic: reasoning
+date: 2025-10-01
+status: RESEARCH
+category: paper
+impact: "Reward-free learning from offline data"
+readTime: "4m"
+tags:
+  - JEPA
+  - Reinforcement Learning
+  - Planning
+  - Representation Learning
+coverImage: /covers/td-jepa.jpg
+simulation: TdJepa
+pdfUrl: https://arxiv.org/pdf/2510.00739
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+import ExpandableMath from '../../components/react/ExpandableMath';
+
+## Executive Summary
+
+A robot can collect video of itself walking before anyone decides whether it should walk quickly, turn left or stand still. TD-JEPA uses those recordings to learn what different behaviours tend to produce. A reward supplied later can select a behaviour without retraining the whole system.
+
+## The missing instruction in a recording
+
+Reinforcement learning usually starts with a reward, a number describing how desirable an outcome is. A reward-free dataset can still contain states, actions and the states that followed them. That information supports a more general question. Which features will the agent encounter if it keeps following a particular policy?
+
+A policy is a rule for choosing actions. The distinction matters because two policies can take the same first action and then head in opposite directions. A single prediction that averages their futures may be a poor description of either one.
+
+## Borrow a prediction from the next state
+
+TD-JEPA combines temporal difference learning with a joint embedding predictive architecture. The system learns features of states and a predictor conditioned on a task vector. That vector also identifies a policy. The predictor estimates a discounted sum of features that the policy is expected to encounter.
+
+```mermaid
+flowchart TD
+    A[Recorded transition] -->|encode successor| B[Next feature]
+    C[Policy and successor] -->|predict| D[Continuation]
+    D -->|discount| E[Training target]
+    B -->|add| E
+    E -->|compare| F[Current forecast]
+```
+
+*The next state supplies both an observed feature and a starting point for a longer prediction.*
+
+Temporal difference learning builds a long target from a short transition. It observes one feature directly and uses a second prediction for what follows. The [training algorithm](https://arxiv.org/abs/2510.00739) uses slowly updated target networks and regularisation to stabilise this process. A symmetric variant exchanges the roles of the state and task encoders.
+
+<ExpandableMath
+  client:only="react"
+  equation={"y=f(s^\\prime)+\\gamma F(s^\\prime,a^\\prime,z)"}
+  explanation={"The first term is observed. The second forecasts subsequent features under the selected policy."}
+  example={{"description": "How much of tomorrow counts?", "values": {"f": 2, "F": 5, "\\gamma": 0.9}, "result": "y=2+0.9\\times5=6.5"}}
+  terms={[{"symbol": "f", "name": "Next feature", "meaning": "One coordinate of the next observation."}, {"symbol": "F", "name": "Continuation", "meaning": "Forecast for the next action under task z."}, {"symbol": "\\gamma", "name": "Discount", "meaning": "Fraction of the continuation to keep."}]}
+/>
+
+## One update in one dimension
+
+In the example, the observed next feature is two and the continuation forecast is five. The slider changes the discount while keeping that forecast fixed. A full retraining run with a different discount could also change the continuation itself.
+
+<AlgorithmBlock
+  client:only="react"
+  title="How much of tomorrow counts?"
+  inputs={["Discount factor = 0.9"]}
+  outputs={["Predicted feature total"]}
+  steps={[
+    "Read a feature of the next state and a forecast from that state.",
+    "Multiply the continuation forecast by the discount factor.",
+    "Add the next feature and compare with the one-step target.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "TdJepa", x: 0.9 }}
+/>
+
+The code computes the target for a single transition. At the end of an episode the future contribution is zero. Accidentally adding the forecast of the next episode would join two unrelated journeys.
+
+```python
+def td_target(feature: float, forecast: float,
+              discount: float, terminal: bool) -> float:
+    """Bootstrap a feature target unless the episode has ended."""
+    if terminal:
+        return feature
+    return feature + discount * forecast
+
+assert td_target(2, 5, 0.9, False) == 6.5
+assert td_target(2, 5, 0.9, True) == 2
+```
+
+## Choosing a task after training
+
+Given examples of a new reward, the paper fits a linear combination of learned features by regression. Those coefficients provide the task vector for the policy. Zero-shot here means the system can use a new reward without another cycle of policy training. It still needs enough information to describe the desired reward.
+
+The authors evaluate thirteen datasets across ExoRL and OGBench. On the pixel-based DeepMind Control tasks, TD-JEPA reports an average return of **628.8** against **582.4** for the discounted BYOL comparison. The ordering is less clear on image-based OGBench, where the corresponding averages are 41.34 and 41.58.
+
+A practical limitation is coverage. If a desired outcome depends on a detail the features discarded, a linear reward fit may miss it. Measuring the fit on held-out examples before running the policy can reveal that problem early.

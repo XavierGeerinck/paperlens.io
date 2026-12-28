@@ -1,0 +1,89 @@
+---
+title: "KumoRFM-2: Learning from connected tables without leaking the future"
+subtitle: "KumoRFM-2 follows links across tables and limits each prediction to the records available at its own cutoff time."
+claim: "A purchase recorded tomorrow can spoil a prediction about today."
+topic: models
+date: 2026-04-14
+status: RESEARCH
+category: paper
+impact: "Time-aware relational prediction"
+readTime: "4m"
+tags:
+  - Relational Learning
+  - Enterprise Data
+  - Tabular Data
+  - Foundation Models
+coverImage: /covers/kumorfm-2.jpg
+simulation: KumoRFM2
+pdfUrl: https://arxiv.org/pdf/2604.12596
+webUrl: https://kumo.ai/docs
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A retailer tries to predict whether a customer will order again. A join with the orders table makes the answer almost trivial if it includes next week’s purchases. KumoRFM-2 builds a time-limited neighbourhood around each prediction so the model can use connected records without peeking ahead.
+
+## Why one row is a hard limit
+
+A customer can have many orders. Each order can contain many products. Flatten those tables into one row per customer and an engineer must choose which facts survive. Total spending captures value. Days since the last purchase captures recency. Neither preserves a sequence of returns concentrated in one product line.
+
+A relational foundation model learns patterns across databases that have different columns and relationships. A foreign key is a value that points to a row in another table. Following those keys gives the model a neighbourhood whose size and shape can vary from one customer to another.
+
+## Four directions for information to travel
+
+KumoRFM-2 first alternates attention over columns and rows within individual tables. Attention lets the model weight the information it receives. The task enters early, so a field that matters for churn can receive different treatment when the request is to predict spending.
+
+```mermaid
+flowchart TD
+    A[Customer and cutoff] -->|follow keys| B[Time limited neighbourhood]
+    B -->|encode cells| C[Task aware rows]
+    C -->|attend across links| D[Customer representation]
+    E[Labelled examples] -->|supply context| D
+    D -->|predict| F[Future outcome]
+```
+
+*The prediction uses the customer’s linked rows together with examples of the requested task.*
+
+A second network exchanges information across key relationships and across examples of the task. This separates detailed work on cells from work on the larger graph. In-context learning supplies examples during the prediction itself. Fine-tuning goes further by updating model parameters for a particular dataset.
+
+## Rewind the orders table
+
+The paper defines a snapshot at a prediction time $t$. A row with a later timestamp should be absent, even if it is only one link away. Historical examples need their own cutoffs. Applying today’s cutoff to the entire training set gives older examples information they could never have had.
+
+In the chart, a single customer spends 20, 10, 50 and 20 euros on four different days. The calculation deliberately uses a sum so every contribution is visible. The actual model learns how to combine rows.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Which orders can the model see?"
+  inputs={["Prediction day = 4"]}
+  outputs={["Cumulative spending (euros)"]}
+  steps={[
+    "Follow the customer key to four orders.",
+    "Keep the amounts recorded by the prediction day.",
+    "Compare the unrestricted sum with the sum at the cutoff.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "KumoRFM2", x: 4 }}
+/>
+
+A useful unit test inserts a future purchase and checks that the historical answer stays fixed. The same test belongs on derived fields such as lifetime totals. A perfectly filtered order table can still leak if the customer record contains a total refreshed overnight.
+
+```python
+def spending(orders: list[tuple[int, int]], day: int) -> int:
+    """Sum a single customer's purchases through the prediction day."""
+    return sum(amount for when, amount in orders if when <= day)
+
+history = [(1, 20), (3, 10)]
+later = [(5, 50), (9, 20)]
+assert spending(history, 4) == spending(history + later, 4) == 30
+```
+
+## Reading a ranking score
+
+[Table 3](https://arxiv.org/abs/2604.12596) reports a mean area under the receiver operating characteristic curve of **79.60 on a 100-point scale** across twelve binary classification tasks in RelBenchV1. The authors report a 1.54 point lead over RelGNN. This score measures how often a randomly chosen positive example ranks above a negative one. It says little about whether a particular prediction of 80% is well calibrated.
+
+For a real deployment, measure memory and latency on the busiest customers as well as the average customer. One unusually connected account can dominate the cost of gathering neighbours. [PluRel](/idea/plurel/) offers a way to generate databases with controlled connectivity for experiments of this kind.

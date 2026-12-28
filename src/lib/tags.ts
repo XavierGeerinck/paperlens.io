@@ -28,7 +28,7 @@ export function groupByTag<T extends { data: { tags: string[] } }>(entries: T[])
       const slug = tagSlug(tag);
       if (!slug) continue;
 
-      const group = groups.get(slug) ?? { labels: new Map(), entries: [] };
+      const group = groups.get(slug) ?? { labels: new Map<string, number>(), entries: [] as T[] };
       group.labels.set(tag, (group.labels.get(tag) ?? 0) + 1);
       if (!group.entries.includes(entry)) group.entries.push(entry);
       groups.set(slug, group);

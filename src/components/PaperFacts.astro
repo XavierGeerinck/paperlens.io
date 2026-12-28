@@ -1,10 +1,10 @@
 ---
 /**
  * What a reader needs to place the entry: the full title it is searched for by,
- * when it was written, how long it takes, and the way to the source.
+ * when the source first appeared, how long it takes, and the way to the source.
  */
 import type { CollectionEntry } from 'astro:content';
-import { longDate, minutes } from '../lib/topics';
+import { longDate, minutes, topicOf, TOPICS } from '../lib/topics';
 
 interface Props {
   entry: CollectionEntry<'ideas'>;
@@ -19,6 +19,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' };
 ---
 
 <div class="facts">
+  <a href={`/categories/${topicOf(entry.data)}/`}>{TOPICS[topicOf(entry.data)].label}</a>
   <b>{title}</b>
   <span><time datetime={date.toISOString().slice(0, 10)}>{longDate(date)}</time>, {minutes(readTime)} minute read</span>
   <p class="links">

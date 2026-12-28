@@ -20,7 +20,7 @@ export function mountFind(root: HTMLElement) {
       row.hidden = !hit;
       if (hit) row.querySelector('a')!.style.setProperty('--s', claimSize(shown++));
     }
-    none.textContent = shown ? '' : `No paper mentions “${box.value.trim()}” yet. Try a topic above, or a shorter word.`;
+    none.textContent = shown ? '' : `No paper mentions “${box.value.trim()}” yet. Try a shorter search.`;
   };
 
   for (const button of buttons) {

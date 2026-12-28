@@ -1,0 +1,92 @@
+---
+title: "JEPA-SIM: Closing the driving simulation loop without rendering video"
+subtitle: "JEPA-SIM predicts the camera features a frozen driving model expects, then feeds the executed movement back into the next prediction."
+claim: "A driving simulator can skip drawing the road between decisions."
+topic: robots
+date: 2026-12-17
+status: RESEARCH
+category: paper
+impact: "Faster simulated observations"
+readTime: "4m"
+tags:
+  - JEPA
+  - World Models
+  - Simulation
+  - Autonomous Driving
+  - Video
+coverImage: /covers/jepa-sim.jpg
+simulation: JepaSim
+pdfUrl: https://arxiv.org/pdf/2612.27831
+githubUrl: https://github.com/ZYT-AIM/jepa-sim
+webUrl: https://zyt-aim.github.io/jepa-sim/
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A simulated car turns left. A recorded camera stream would keep showing the route taken by the original driver. JEPA-SIM generates a new observation consistent with the simulated movement, skipping the expensive step of rendering a new set of camera images.
+
+## A camera is an intermediate step
+
+A driving model often starts by encoding images into arrays of numbers that describe the scene. The rest of the model operates on those features. A conventional simulator can spend most of its time rendering pixels that the encoder immediately compresses again.
+
+The [JEPA-SIM paper](https://arxiv.org/abs/2612.27831) asks whether a simulator can enter the pipeline at that boundary. The original image encoder supplies training targets from real observations. The driving system remains frozen. A joint embedding predictive architecture learns to generate features in the same format as those targets.
+
+## Closing the loop changes the inputs
+
+The predictor receives feature history, the vehicle’s executed movement and information about nearby agents and map elements projected into camera coordinates. Turning changes where a lane marking should appear. Without a movement signal, a plausible prediction could keep following the recorded direction.
+
+```mermaid
+flowchart TD
+    A[Feature history] -->|condition| B[Feature predictor]
+    C[Motion and projected layout] -->|condition| B
+    B -->|camera features| D[Frozen driving model]
+    D -->|execute motion| C
+    B -->|append prediction| A
+```
+
+*The driving model changes the next simulated observation through its executed motion.*
+
+A second issue appears after several predictions. During ordinary training the history may consist entirely of features extracted from real images. In a long simulation it contains the predictor’s own mistakes. The authors expose the network to predicted histories during training, giving it experience with the inputs it will actually encounter.
+
+## Timing the same piece of work
+
+The in-house closed-loop table reports **361 milliseconds** per observation for the authors’ rendering baseline using three-dimensional Gaussian splatting. The total includes 324 milliseconds to render and 37 to encode. JEPA-SIM reports 45 milliseconds to predict features directly.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Where does the time go?"
+  inputs={["Shared planning time per step (ms) = 100"]}
+  outputs={["Total time per step (ms)"]}
+  steps={[
+    "Use the reported observation times and choose a shared planning cost.",
+    "Combine rendering and encoding for the image path.",
+    "Add the same planner time to both observation paths.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "JepaSim", x: 100 }}
+/>
+
+The chart adds an invented, identical planning time to each path. At zero shared work the ratio is about eight. At 500 milliseconds the totals are 861 and 545 milliseconds. The resulting ratio is only about 1.58. These sums assume serial execution. Overlapping the planner and predictor would change the timing model.
+
+```python
+def step_times(planning_ms: float) -> tuple[float, float]:
+    """Serial time per step using rounded observation measurements."""
+    rendered = 324 + 37
+    predicted = 45
+    return rendered + planning_ms, predicted + planning_ms
+
+baseline, direct = step_times(500)
+assert round(baseline / direct, 2) == 1.58
+```
+
+## Consistency is a specific test
+
+The study compares open-loop plans with the plans obtained from real-image features. In a closed loop it compares simulated trajectories against recorded real-vehicle trajectories from the same driving model. The feature simulator had the lowest error on six of seven reported consistency metrics. The evaluation asks whether this policy responds similarly to the two sources of input.
+
+A simulator could reproduce the policy’s mistakes very faithfully. The test therefore cannot establish road safety. It also leaves a portability question. Replacing the camera encoder can change the meaning of every feature coordinate. An engineering team would need to validate the simulator against the new encoder before reusing its predictions.
+
+For a complementary example, [V-JEPA 2](/idea/v-jepa-2/) uses predicted features to choose a robot action. Here the policy is held fixed and the feature predictions provide its changing environment.

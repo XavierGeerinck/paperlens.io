@@ -1,0 +1,91 @@
+---
+title: "ERP-JEPA: Predicting what a click changes in a database"
+subtitle: "ERP-JEPA ranks actions by their predicted effects on hidden business records, even on forms it has never seen."
+claim: "A model can predict which button will change the stock count."
+topic: models
+date: 2026-12-23
+status: RESEARCH
+category: paper
+impact: "Planning from hidden state"
+readTime: "4m"
+tags:
+  - JEPA
+  - World Models
+  - Enterprise Data
+  - Planning
+  - User Interfaces
+coverImage: /covers/erp-jepa.jpg
+simulation: ErpJepa
+pdfUrl: https://arxiv.org/pdf/2612.38630
+featured: false
+announce: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A warehouse clerk saves a shipment and sees a neat confirmation banner. Has the inventory changed? In enterprise resource planning (ERP) software, two clicks can lead to similar screens and very different accounts. ERP-JEPA learns to rank the clicks by what happens behind the form.
+
+## Two views of one event
+
+Consider a draft delivery note. Saving it might allocate a document number. Submitting it might also move stock. A screen recording captures the new number in exquisite detail. It can miss the stock movement entirely. An agent rewarded for making the screen look right has an incentive to stop too early.
+
+The authors collected **218,509 transitions** in a self-hosted ERPNext installation populated with synthetic business records. Each record pairs an action with snapshots of the database before and after the click. This is expensive information to collect, but it answers a question a video alone cannot resolve. Which underlying records actually changed?
+
+## A goal can be smaller than a page
+
+A joint embedding predictive architecture (JEPA) represents an observation by a list of learned numbers called an embedding. The predictor estimates the embedding that should follow an action. ERP-JEPA makes separate predictions for the visible page and for keys that identify hidden business values. A key can specify the exact field of interest.
+
+```mermaid
+flowchart TD
+    A[Current form] -->|combine| B[Form and candidate click]
+    B -->|predict| C[Next screen features]
+    B -->|predict| D[Hidden record features]
+    E[Requested record] -->|encode| F[Goal features]
+    D -->|measure distance| G[Action cost]
+    F -->|compare| G
+```
+
+*The hidden record branch supplies the cost used to rank candidate actions.*
+
+During planning, the requested values are available as a goal. The system encodes them, scores each proposed action on the requested keys and chooses the lowest total squared distance. Unrelated fields do not enter that sum. Adding an irrelevant goal key can therefore change the decision, even if the underlying model stays frozen.
+
+## One dimension of a stock record
+
+The example uses a single invented feature. Its units have no direct conversion to boxes on a shelf. Saving predicts 2 and submitting predicts 8. For a goal of 7 the two costs are 25 and 1. At 5 the costs tie. A tie is a useful time to ask which extra field could distinguish the outcomes.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Which click comes closest to the goal?"
+  inputs={["Target stock feature = 7"]}
+  outputs={["Squared distance to goal"]}
+  steps={[
+    "Encode the desired stock record and predict a feature for each click.",
+    "Subtract the target from each prediction.",
+    "Square each difference and prefer the smaller cost.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "ErpJepa", x: 7 }}
+/>
+
+The calculation extends to multiple keys and dimensions by summing component errors. Each row below is one candidate action, with its requested features concatenated in the same order as the goal.
+
+```python
+def costs(actions: list[list[float]], goal: list[float]) -> list[float]:
+    """Score each predicted record against the same ordered goal."""
+    return [
+        sum((p - g) ** 2 for p, g in zip(row, goal, strict=True))
+        for row in actions
+    ]
+
+assert costs([[2], [8]], [7]) == [25, 1]
+```
+
+## How hard was the choice?
+
+[Table 4 of the paper](https://arxiv.org/abs/2612.38630) reports 305 planning cases on new forms from four held-out document types. The model chose a correct action **68.9%** of the time on average. The value-prediction variant reached 1.6%. Equivalent save commands could receive credit. Across three training runs the standard deviation for the full model was 23.1 percentage points, a substantial spread.
+
+The model also beat a wrong candidate in 94.8% of pairwise comparisons. Those numbers can coexist. An action can beat nearly every alternative and still lose first place to one convincing distractor.
+
+This experiment tests a single offline decision with supplied candidates. Running a warehouse would also require generating legal actions, observing failures and checking that the transaction committed. A production test could start in a read-only replay of past orders and score the most consequential mistakes separately. [UI-JEPA](/idea/ui-jepa/) asks a complementary question about the intent of the person behind the clicks.
