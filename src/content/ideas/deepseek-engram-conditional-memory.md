@@ -3,7 +3,7 @@ title: DeepSeek Engram (Conditional Memory)
 subtitle: Adding an $O(1)$ knowledge lookup primitive that complements MoE conditional compute.
 claim: "Why recompute a fact the model could just look up?"
 topic: memory
-date: 2026-01-15
+date: 2026-01-12
 status: PROTOTYPE
 category: paper
 impact: Infinite Memory

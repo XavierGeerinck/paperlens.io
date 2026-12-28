@@ -1,0 +1,87 @@
+---
+title: "VL-JEPA: Predicting what a video caption means before writing it"
+subtitle: "VL-JEPA predicts a text representation for each visual input and can group similar moments before decoding words."
+claim: "A video model can wait for the scene to change before speaking."
+topic: models
+date: 2025-12-11
+status: RESEARCH
+category: paper
+impact: "Selective text decoding"
+readTime: "4m"
+tags:
+  - JEPA
+  - Video
+  - Vision Language
+  - Representation Learning
+coverImage: /covers/vl-jepa.jpg
+simulation: VlJepa
+pdfUrl: https://arxiv.org/pdf/2512.10942
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A cook stirs a pan for thirty seconds and then adds an egg. A caption every second would repeat the stirring many times. VL-JEPA predicts what a description means in a numerical space, giving the system a way to decide when another sentence is worth generating.
+
+## Many sentences can describe one event
+
+“The lid comes off” and “someone uncovers the pot” share few words. A model trained to predict each next piece of text must choose a particular phrasing early. A text encoder can place those two sentences near each other in a space of learned features.
+
+VL-JEPA is a vision-language joint embedding predictive architecture. A visual encoder processes the scene. The predictor combines visual information with a text query and estimates a vector representing the answer. During training a separate text encoder provides the representation of the desired answer.
+
+## A decision before the decoder
+
+For a fixed list of possible answers, the system can compare the prediction directly with their embeddings. A caption requires an additional step. A lightweight decoder turns the predicted representation into words. Keeping these operations separate makes it possible to run them at different rates.
+
+```mermaid
+flowchart TD
+    A[Video and question] -->|predict| B[Text embeddings]
+    C[Reference captions] -->|encode during training| D[Target embeddings]
+    B -->|align with| D
+    B -->|group adjacent moments| E[Selected representations]
+    E -->|decode on demand| F[Words]
+```
+
+*Text embeddings provide a training target and a place to decide when another caption is useful.*
+
+In the [selective decoding experiment](https://arxiv.org/abs/2512.10942), the authors group consecutive predictions with similar embeddings. They use agglomerative clustering, which begins with small groups and repeatedly joins neighbours. The temporal constraint matters. A cook can stir, add an egg and return to stirring. Combining both stirring intervals across the intervening event could hide the addition.
+
+## The cost of merging two moments
+
+Ward’s criterion measures how much the sum of squared deviations from group centres grows after a merge. For two single observations this is half their squared distance. With feature values zero, three and ten, merging the first pair costs 4.5. Merging the second costs 24.5.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Which moments belong together?"
+  inputs={["Middle feature value = 3"]}
+  outputs={["Increase in squared error"]}
+  steps={[
+    "Place three consecutive observations on a line.",
+    "Calculate squared distances between adjacent observations.",
+    "Apply the equal-size Ward factor and merge the cheaper pair.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "VlJepa", x: 3 }}
+/>
+
+Larger groups require a size correction. The Python function works with their counts and means, so repeated merges need only keep these summaries. It still assumes the caller has restricted the candidates to neighbouring groups.
+
+```python
+def merge_cost(left: tuple[int, float],
+               right: tuple[int, float]) -> float:
+    """Ward cost for two adjacent nonempty groups in one dimension."""
+    n, a = left
+    m, b = right
+    return n * m / (n + m) * (a - b) ** 2
+
+assert merge_cost((1, 0), (1, 3)) == 4.5
+assert merge_cost((1, 3), (1, 10)) == 24.5
+```
+
+## How much work can be skipped?
+
+Figure 4 uses the EgoExo4D video dataset. At roughly **0.35 decoding calls per second** the selective strategy matched the reported caption score of uniform decoding once per second. That cuts the number of decoder calls by about 65%. The visual encoder and predictor still run, so the end-to-end speedup depends on how much time decoding consumed in the first place.
+
+Grouping also has a cost in delay. An offline algorithm can inspect what follows a potential boundary. A live assistant has to decide how long it can wait. A useful evaluation would track both repeated captions and missed short events at the same latency budget. [UI-JEPA](/idea/ui-jepa/) explores a related problem on phone screens, where a single tap can change the interpretation of an entire sequence.

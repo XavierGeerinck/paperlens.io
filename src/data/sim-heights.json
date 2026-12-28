@@ -9,6 +9,10 @@
       "lg": 875,
       "sm": 770
     },
+    "arigraph": {
+      "lg": 410,
+      "sm": 676
+    },
     "asahi-m1n1": {
       "lg": 806,
       "sm": 1445
@@ -32,6 +36,14 @@
     "control-theoretic-imperative": {
       "lg": 800,
       "sm": 1157
+    },
+    "daoql": {
+      "lg": 410,
+      "sm": 677
+    },
+    "davis": {
+      "lg": 410,
+      "sm": 673
     },
     "deepmind-deep-delta": {
       "lg": 892,
@@ -77,6 +89,10 @@
       "lg": 755,
       "sm": 1233
     },
+    "erp-jepa": {
+      "lg": 410,
+      "sm": 657
+    },
     "fermata": {
       "lg": 747,
       "sm": 1202
@@ -84,6 +100,30 @@
     "first-to-repeat-sampling": {
       "lg": 820,
       "sm": 1644
+    },
+    "gavel": {
+      "lg": 410,
+      "sm": 698
+    },
+    "graph-jepa": {
+      "lg": 410,
+      "sm": 717
+    },
+    "h-jepa": {
+      "lg": 410,
+      "sm": 654
+    },
+    "jepa-reasoner": {
+      "lg": 410,
+      "sm": 717
+    },
+    "jepa-sim": {
+      "lg": 410,
+      "sm": 717
+    },
+    "jepa-vla": {
+      "lg": 410,
+      "sm": 677
     },
     "jepa-world-models": {
       "lg": 557,
@@ -93,9 +133,21 @@
       "lg": 879,
       "sm": 1883
     },
+    "kumorfm-2": {
+      "lg": 410,
+      "sm": 677
+    },
     "lace-lithography": {
       "lg": 1176,
       "sm": 1327
+    },
+    "lejepa": {
+      "lg": 410,
+      "sm": 696
+    },
+    "levjepa": {
+      "lg": 410,
+      "sm": 696
     },
     "leworldmodel-stable-jepa": {
       "lg": 1115,
@@ -125,6 +177,14 @@
       "lg": 888,
       "sm": 1377
     },
+    "ontoekg": {
+      "lg": 410,
+      "sm": 677
+    },
+    "plurel": {
+      "lg": 410,
+      "sm": 698
+    },
     "privacy-preserving-llm-inference": {
       "lg": 574,
       "sm": 511
@@ -153,6 +213,14 @@
       "lg": 728,
       "sm": 1248
     },
+    "tabular-jepa": {
+      "lg": 410,
+      "sm": 698
+    },
+    "td-jepa": {
+      "lg": 410,
+      "sm": 698
+    },
     "test-time-training-long-context": {
       "lg": 509,
       "sm": 1536
@@ -165,9 +233,25 @@
       "lg": 826,
       "sm": 776
     },
+    "ui-jepa": {
+      "lg": 410,
+      "sm": 717
+    },
+    "v-jepa-2": {
+      "lg": 410,
+      "sm": 698
+    },
+    "v-jepa-2-1": {
+      "lg": 410,
+      "sm": 676
+    },
     "verifiable-rewards": {
       "lg": 888,
       "sm": 1377
+    },
+    "vl-jepa": {
+      "lg": 410,
+      "sm": 696
     }
   }
 }

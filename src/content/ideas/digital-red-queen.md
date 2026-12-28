@@ -3,7 +3,7 @@ title: "Digital Red Queen"
 subtitle: "Adversarial Evolution and Weaponized LLMs in Core War"
 claim: "Language models breeding programs that fight to the death."
 topic: safety
-date: 2026-01-08
+date: 2026-01-06
 status: RESEARCH
 category: paper
 impact: "Automated Malware Evolution"

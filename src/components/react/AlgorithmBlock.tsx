@@ -23,6 +23,23 @@ type ExecutorFn = (
 ) => AsyncGenerator<ExecutionStep, void, unknown>;
 const executors: Record<string, ExecutorFn> = {};
 
+// These examples share their arithmetic with the corresponding simulation.
+// Load just that paper, even on a page with several interactive blocks.
+const examples = import.meta.glob<{ experiment: import("./PaperExperiment").Experiment }>(
+	"./simulations/*Simulation.tsx",
+);
+executors["paper-example"] = async function* ({ model, x }) {
+	const { experiment } = await examples[`./simulations/${model}Simulation.tsx`]();
+	const { inputs, intermediate, values } = experiment.run(x);
+	yield { step: 1, state: inputs };
+	yield { step: 2, state: intermediate };
+	yield {
+		step: 3,
+		state: { [experiment.series[0]]: values[0], [experiment.series[1]]: values[1] },
+		description: experiment.caption,
+	};
+};
+
 const randn = () => {
 	let u = 0;
 	let v = 0;

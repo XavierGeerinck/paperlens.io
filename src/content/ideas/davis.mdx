@@ -1,0 +1,89 @@
+---
+title: "DAVIS: Planning with a time-stamped knowledge graph"
+subtitle: "DAVIS orders retrieved facts by time, follows up on missing details and checks whether a plan worked."
+claim: "An agent can ask its memory a second question before it acts."
+topic: reasoning
+date: 2024-10-11
+status: RESEARCH
+category: paper
+impact: "Multi-turn retrieval for planning"
+readTime: "4m"
+tags:
+  - Agents
+  - Knowledge Graphs
+  - Planning
+  - Episodic Memory
+coverImage: /covers/davis.jpg
+simulation: Davis
+pdfUrl: https://aclanthology.org/2025.findings-emnlp.895.pdf
+webUrl: https://aclanthology.org/2025.findings-emnlp.895/
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+An assistant knows that a box was on a desk and that it was on a cart. Which way should it walk? A timestamp can settle that question. A second question might establish where the cart went. DAVIS lets a planning agent retrieve a sequence of related facts before committing to an action.
+
+## Why retrieval needs another turn
+
+A single search assumes that the initial question contains enough information to find the answer. In a changing environment the first search may only identify the next useful question. Looking for the box leads to the cart. Looking for the cart leads to a room. Neither the room nor the cart appeared in the original request.
+
+The [DAVIS preprint](https://arxiv.org/abs/2410.09252) first appeared in October 2024. The [2025 conference edition in Findings of the Association for Computational Linguistics](https://aclanthology.org/2025.findings-emnlp.895/) describes an agent with three jobs. A world model plans, an actor translates the plan into commands the environment accepts, and a critic compares predicted outcomes with observations.
+
+## A history with an order
+
+A temporal knowledge graph attaches time information to relationships between named entities. A change of location creates evidence about when a relationship held. DAVIS selects relevant entities, expands the surrounding neighbourhood and sorts retrieved relationships by timestamp. A language model receives the resulting history as context.
+
+```mermaid
+flowchart TD
+    A[Question] -->|find entities| B[Temporal graph]
+    B -->|order events| C[Relevant history]
+    C -->|missing detail| A
+    C -->|enough context| D[Plan]
+    D -->|actor| E[Observed outcome]
+    E -->|critic requests revision| A
+```
+
+*The planner can retrieve additional evidence before execution and revisit the plan when an observation disagrees.*
+
+The authors call the repeated exchange with memory an inner monologue. The practical distinction is that the system can request more evidence while drafting a plan. Extra queries carry a cost. A useful evaluation should record how often the second query changes the next action and how often it simply adds text.
+
+## A clock for a single box
+
+The simulation reduces the problem to one object with exactly one location at a time. At minute zero it sits on the desk. It moves to the shelf at four, to the cart at eight and back to the desk at eleven. The time slider hides future observations.
+
+<AlgorithmBlock
+  client:only="react"
+  title="When did the box move?"
+  inputs={["Time of the question (minutes) = 9"]}
+  outputs={["Number of possible locations"]}
+  steps={[
+    "Start with observations at minutes 0, 4, 8 and 11.",
+    "Read the location history through the requested minute.",
+    "Compare all distinct places with the single most recent one.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "Davis", x: 9 }}
+/>
+
+A final timestamp is enough for this restricted example. DAVIS retains the ordered sequence because many questions concern what happened between two states. A latest-value lookup would lose every intermediate location on a round trip.
+
+```python
+def latest(events: list[tuple[int, str]], minute: int) -> str | None:
+    """Find the last observed location at or before a given minute."""
+    past = [(t, place) for t, place in events if t <= minute]
+    if not past:
+        return None
+    return max(past, key=lambda event: event[0])[1]
+
+moves = [(0, "desk"), (4, "shelf"), (8, "cart"), (11, "desk")]
+assert latest(moves, 9) == "cart"
+```
+
+## Where planning helped
+
+On ScienceWorld, a simulated environment for science tasks, the authors report improvements over previous approaches in eight of nine subject areas. The ablation in Table 1 also illustrates a tradeoff. On the task labelled 4-1 the score rose from 25 to 100 with the world model. On task 6-1 it fell from 40 to 36.37.
+
+That comparison involves a small selection of tasks. A score in a text simulator cannot establish reliability in a physical setting. Even the location example assumes trustworthy timestamps and complete observations. If two sensors disagree, the newest report may be the least reliable one. [AriGraph](/idea/arigraph/) offers another useful retrieval strategy when the missing clue is an event that occurred alongside a known fact.

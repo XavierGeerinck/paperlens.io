@@ -3,7 +3,7 @@ title: "Adam's Hidden Parameter (The Epsilon Trap)"
 subtitle: "How epsilon=1e-10 lets Adam skate through flat loss landscapes that trap the default 1e-8"
 claim: "The Adam setting nobody touches can quietly stall your training."
 topic: models
-date: 2026-01-18
+date: 2026-01-17
 status: RESEARCH
 category: deep-dive
 impact: "Better Optimization"

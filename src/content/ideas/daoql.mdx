@@ -1,0 +1,92 @@
+---
+title: "DaoQL: Testing what changes when two facts change"
+subtitle: "DaoQL separates editable facts from language generation so a hypothetical change can be checked against a specific database state."
+claim: "Two edits to the same rule can give different answers in reverse order."
+topic: reasoning
+date: 2026-07-19
+status: RESEARCH
+category: paper
+impact: "Reproducible what-if queries"
+readTime: "4m"
+tags:
+  - World Models
+  - Knowledge Graphs
+  - Enterprise Data
+  - Counterfactual Reasoning
+coverImage: /covers/daoql.jpg
+simulation: DaoQL
+pdfUrl: https://arxiv.org/pdf/2607.17269
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A venue has six reservations. A manager changes the room capacity to ten seats. Another adds two seats. Depending on which instruction runs last, the venue has either four or six seats free. DaoQL makes this kind of disagreement visible by giving each hypothetical change a precise effect on stored facts.
+
+## Why ask the same question twice?
+
+A counterfactual is a question about a changed version of the world. Suppose an assistant answers questions about inventory, bookings and suppliers. Asking what would happen after a change involves at least three decisions. Which existing fact does the sentence refer to? How should that fact change? Which other rules should then run?
+
+An answer can sound perfectly consistent while silently changing one of those decisions between turns. Keeping an explicit copy of the starting state makes the disagreement easier to locate. A developer can compare the changes before reading another paragraph of generated prose.
+
+## An editable world model
+
+DaoQL combines graph, column, vector and full-text storage in one process. A graph follows relationships. Columns support calculations over many records. Vectors and text indexes help locate related material. The paper separates those implemented parts from proposals for a more extensive agent runtime.
+
+```mermaid
+flowchart TD
+    A[Stored facts] -->|copy| B[Scenario]
+    B -->|apply edits| C[Patched facts]
+    C -->|evaluate rules| D[Answer and trace]
+    E[Question] -->|select relevant facts| C
+```
+
+*An isolated scenario makes it possible to inspect the facts that led to a hypothetical answer.*
+
+The important condition in [Theorem 1](https://arxiv.org/abs/2607.17269) is local to the question. If two patches commute on the facts the query reads, applying them in either order leaves those facts equivalent. With deterministic evaluation and a fixed way to resolve competing rules, the sequential edits and their combined patch then produce the same answer.
+
+For example, increasing capacity by two and cancelling one reservation affect separate counters. Provided neither edit triggers a side effect, they commute. A capacity limit that automatically cancels reservations would require inspecting both rules again. An apparently separate field can become relevant through a dependency.
+
+## A counterexample on a laptop
+
+The example above deliberately violates the condition. Both edits write to the same capacity. An assignment overwrites an earlier increment. The stepper holds the booking count fixed so that the difference has exactly one cause.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Does the order of edits matter?"
+  inputs={["New capacity in seats = 10"]}
+  outputs={["Remaining seats"]}
+  steps={[
+    "Start with six bookings and two edits to capacity.",
+    "Apply the assignment and the increment in each order.",
+    "Subtract the unchanged bookings from each final capacity.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "DaoQL", x: 10 }}
+/>
+
+A small test can replay both orders using ordinary functions. The result is a pair of available-seat counts. The two functions could instead edit independent fields of a record and the test could compare only the fields read by the final query.
+
+```python
+def free_seats(capacity: int, booked: int) -> tuple[int, int]:
+    """Replay two conflicting edits starting from the same capacity."""
+    def assign(_: int) -> int:
+        return capacity
+
+    def add_two(previous: int) -> int:
+        return previous + 2
+
+    initial = 12
+    return (add_two(assign(initial)) - booked,
+            assign(add_two(initial)) - booked)
+
+assert free_seats(10, 6) == (6, 4)
+```
+
+## What the experiment establishes
+
+The authors report **94%** on their composable counterfactual test for DaoQL with GPT-4o, versus 45% for GPT-4o alone. Table 4 describes an evaluation spanning 1,250 cases across five domains. The paper calls the measurements preliminary and describes gaps in the available case-level evidence.
+
+A theorem about predictable edits cannot certify that a language model selected the right database row. A system can consistently edit the wrong venue. For an engineering evaluation, log the question, selected fields, initial state, patch and rule version. Then measure extraction errors separately from evaluation errors. That split also clarifies the difference from [ERP-JEPA](/idea/erp-jepa/), where the change itself must be learned from earlier interactions.

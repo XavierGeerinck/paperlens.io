@@ -17,28 +17,17 @@ import {
 	Rewind,
 } from "lucide-react";
 
-const CANVAS_WIDTH = 800;
-const CANVAS_HEIGHT = 400;
-const GRID_RES = 20;
-const AGENT_RADIUS = 12;
-const GOAL_RADIUS = 20;
+import {
+	AGENT_RADIUS, CANVAS_HEIGHT, CANVAS_WIDTH, GOAL_RADIUS, GRID_RES,
+	distance, type Obstacle, type Point,
+} from "./ControlTheoreticSimulationHelpers";
 
-interface Point {
-	x: number;
-	y: number;
-}
-interface Obstacle extends Point {
-	id: string;
-	radius: number;
-}
 interface Trajectory {
 	id: number;
 	points: Point[];
 	cost: number;
 	selected?: boolean;
 }
-
-const distance = (p1: Point, p2: Point) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
 
 const generatePolicyField = (goal: Point, obstacles: Obstacle[]) => {
 	const cols = Math.ceil(CANVAS_WIDTH / GRID_RES);

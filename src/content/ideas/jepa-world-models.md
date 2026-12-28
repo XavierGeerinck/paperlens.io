@@ -3,7 +3,7 @@ title: "JEPA: The Architecture of Reasoning"
 subtitle: "Why AGI requires predicting representations, not pixels."
 claim: "Predict what matters next, not every pixel of it."
 topic: robots
-date: 2024-05-24
+date: 2023-01-19
 status: RESEARCH
 category: paper
 impact: "World Models & Planning"

@@ -3,7 +3,7 @@ title: "The Rotation Revolution: Near-Optimal KV Cache Quantization"
 subtitle: "How TurboQuant and PolarQuant use random rotations to squeeze LLM memory to within a constant of the information-theoretic limit"
 claim: "Rotate the vectors first and a model’s cache shrinks 4.2 times."
 topic: memory
-date: 2026-04-20
+date: 2025-04-28
 status: RESEARCH
 category: paper
 impact: 4.2× KV Cache Compression, Quality-Neutral at 3.5 bpc
@@ -17,7 +17,7 @@ tags:
   - Google Research
 coverImage: /covers/turboquant-polarquant.jpg
 simulation: TurboQuant
-pdfUrl: https://arxiv.org/pdf/2502.02617
+pdfUrl: https://arxiv.org/pdf/2504.19874,https://arxiv.org/pdf/2502.02617
 featured: true
 ---
 
@@ -25,7 +25,7 @@ featured: true
 
 KV caches are the memory bottleneck of long-context LLMs. At 128K tokens, a Llama-3 70B model spends more VRAM on cached keys and values than on its own weights. Naive INT4 quantization of those caches is brittle — a handful of outlier channels blow up the reconstruction error, and the per-block scale/zero-point metadata eats back a meaningful fraction of the savings.
 
-Two 2025 papers out of Google Research propose a unified cure, and the insight is geometric: *rotate the vectors first, then the quantization problem becomes easy*. **TurboQuant** (arXiv:2502.02617) is the general-purpose method — a data-oblivious vector quantizer that lands within roughly 2.7× of the Shannon distortion–rate lower bound, at every bit-width. **PolarQuant** (arXiv:2504.19874) specializes the idea to KV caches by working in polar coordinates: after a random preconditioning, the angles have a closed-form distribution, so the quantizer needs *no* per-block metadata at all. The result is 4.2× compression on KV caches with quality neutral on long-context benchmarks.
+Two 2025 papers out of Google Research propose a unified cure, and the insight is geometric: *rotate the vectors first, then the quantization problem becomes easy*. **TurboQuant** (arXiv:2504.19874) is the general-purpose method — a data-oblivious vector quantizer that lands within roughly 2.7× of the Shannon distortion–rate lower bound, at every bit-width. **PolarQuant** (arXiv:2502.02617) specializes the idea to KV caches by working in polar coordinates: after a random preconditioning, the angles have a closed-form distribution, so the quantizer needs *no* per-block metadata at all. The result is 4.2× compression on KV caches with quality neutral on long-context benchmarks.
 
 ## The Quadratic Tax on Memory
 

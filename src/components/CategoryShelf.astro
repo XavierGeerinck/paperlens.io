@@ -1,0 +1,63 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { TOPICS, TOPIC_KEYS, topicOf, type Topic } from '../lib/topics';
+
+interface Props {
+  entries: CollectionEntry<'ideas'>[];
+  current?: Topic;
+}
+
+const { entries, current } = Astro.props;
+const shelves = TOPIC_KEYS.map((key) => {
+  const papers = entries.filter((entry) => topicOf(entry.data) === key);
+  return { key, ...TOPICS[key], count: papers.length };
+}).filter((shelf) => shelf.count);
+---
+
+<nav class="shelf" id="categories" aria-label="Categories">
+  <div class="shelf-title">
+    <h2>Browse by category</h2>
+    <a href="/#papers">All {entries.length} papers ↗</a>
+  </div>
+  <div class="spines">
+    {shelves.map(({ key, color, label, count, image }) => (
+      <a href={`/categories/${key}/`} style={`--c:${color}`} aria-current={key === current ? 'page' : undefined}>
+        <span class="spine-count">{count} {count === 1 ? 'paper' : 'papers'}<span aria-hidden="true">{key === current ? '✓' : '↗'}</span></span>
+        <img src={image} alt="" width="800" height="600" loading="lazy" />
+        <span class="spine-name">{label}</span>
+      </a>
+    ))}
+  </div>
+</nav>
+
+<style>
+  .shelf { padding: clamp(32px, 4vw, 64px) var(--gutter); background: var(--ground); }
+  .shelf-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  h2 { font: 400 clamp(29px, 3vw, 46px)/1 var(--display); color: var(--fg); }
+  .shelf-title a { font-size: 16px; text-underline-offset: .2em; white-space: nowrap; }
+  .spines { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .spines a {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: clamp(10px, 1.2vw, 24px); gap: 12px; background: var(--c); color: var(--ink);
+    text-decoration: none; transition: transform .18s ease-out;
+  }
+  .spine-count { display: flex; align-items: center; justify-content: space-between; font: 600 15px/1 var(--ui); }
+  .spine-count span { font-size: 21px; }
+  .spines img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: grayscale(1) contrast(1.6) brightness(1.08); mix-blend-mode: multiply; }
+  .spine-name { font: 400 clamp(26px, 2.7vw, 60px)/.99 var(--display); text-wrap: balance; min-height: 1.98em; }
+  .spines a:is(:hover, :focus-visible, [aria-current]) .spine-name { text-decoration: underline; text-underline-offset: .09em; }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .spines a:is(:hover, :focus-visible) { transform: translateY(-8px); }
+  }
+  @media (max-width: 990px) {
+    .spines { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .spine-name { font-size: clamp(25px, 4.4vw, 40px); }
+  }
+  @media (max-width: 570px) {
+    .spines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .spines img { width: 70%; margin-inline: auto; }
+    .spines a { gap: 6px; }
+    .spine-name { min-height: 0; font-size: clamp(21px, 5.9vw, 32px); }
+    .shelf-title a { font-size: 14px; }
+  }
+</style>

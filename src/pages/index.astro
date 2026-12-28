@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TopBar from '../components/TopBar.astro';
 import Footer from '../components/Footer.astro';
+import CategoryShelf from '../components/CategoryShelf.astro';
 import ClaimList from '../components/ClaimList.astro';
 import Opener from '../components/openers/Opener.astro';
 import { TOPICS, claimOf, longDate, plain, topicOf } from '../lib/topics';
@@ -50,9 +51,11 @@ const schema = [
     {lead ? <Opener entry={lead}><TopBar home slot="bar" /></Opener> : <TopBar home />}
 
     <a class="fresh" href={`/idea/${newest.slug}/`} style={`--c:${TOPICS[topicOf(newest.data)].color}`}>
-      <span>New on {longDate(newest.data.date)}</span>
+      <span>Released {longDate(newest.data.date)}</span>
       <strong>{plain(claimOf(newest.data))}</strong>
     </a>
+
+    <CategoryShelf {entries} />
 
     {squeeze && <Opener entry={squeeze} />}
     {halves.length > 0 && (

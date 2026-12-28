@@ -1,0 +1,91 @@
+---
+title: "OntoEKG: Building an enterprise ontology from policy documents"
+subtitle: "OntoEKG extracts classes and properties from documents, then asks a second model to organise their relationships."
+claim: "A model can find the right business terms and still connect them incorrectly."
+topic: models
+date: 2026-02-01
+status: RESEARCH
+category: paper
+impact: "Separating extraction from hierarchy"
+readTime: "4m"
+tags:
+  - Knowledge Graphs
+  - Enterprise Data
+  - Ontology
+  - Information Extraction
+coverImage: /covers/ontoekg.jpg
+simulation: OntoEKG
+pdfUrl: https://arxiv.org/pdf/2602.01276
+githubUrl: https://github.com/LiberAI/OntoEKG
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A supplier is an organisation. A purchase order belongs to an organisation. Both statements connect business terms, but only the first describes a kind of thing. OntoEKG divides the job of reading enterprise documents into finding the vocabulary and deciding what the words imply about each other.
+
+## What should a database mean?
+
+An ontology specifies the types of things a system can describe and the relationships it can express. A knowledge graph can then hold individual facts using those definitions. The class Supplier belongs in the ontology. A particular supplier’s address belongs in the graph.
+
+The boundary matters when teams use the same word differently. One department may call every signed agreement a contract. Another may reserve the term for active agreements. Extracting a list of nouns can miss that distinction. Placing one class under another can accidentally make a statement about every agreement in the company.
+
+## Two passes over the vocabulary
+
+OntoEKG uses a language model to propose classes and properties. A structured output schema constrains the response so the pipeline can read it reliably. The entailment phase then asks which broader classes follow from narrower ones. A good test is to read a proposed link aloud with the word “every.” Is every purchase order really an organisation?
+
+```mermaid
+flowchart TD
+    A[Policy documents] -->|extract| B[Classes and properties]
+    B -->|infer hierarchy| C[Proposed taxonomy]
+    C -->|serialise| D[Machine readable triples]
+    E[Human reference] -->|score| F[Evaluation]
+    D -->|compare| F
+```
+
+*Separating vocabulary extraction from hierarchy construction makes it easier to locate an incorrect relationship.*
+
+The output uses the Resource Description Framework (RDF), a standard for encoding facts in three parts. The subject and object name the concepts. The predicate specifies the link between them. The pipeline writes these statements using a text syntax called Turtle. A valid file can still express an incorrect relationship.
+
+## Scoring near matches
+
+Two reviewers may choose slightly different names for the same concept. An exact comparison counts that difference as an error. OntoEKG also reports a fuzzy comparison based on similarity between embeddings. The [paper](https://arxiv.org/abs/2602.01276) uses thresholds of 0.94, 0.94 and 0.95 across its three cases.
+
+The chart is a miniature acceptance test with six invented scores and independent labels from a reviewer. Four true relationships exist, but the proposals contain only three of them. Even accepting everything cannot recover the missing relationship.
+
+<AlgorithmBlock
+  client:only="react"
+  title="Which proposed relationships count?"
+  inputs={["Similarity threshold (%) = 94"]}
+  outputs={["Score from zero to one"]}
+  steps={[
+    "Take six proposals with descending confidence and four reference facts.",
+    "Keep proposals above or at the threshold and count correct ones.",
+    "Divide correct matches by retained proposals and then by all reference facts.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "OntoEKG", x: 94 }}
+/>
+
+Precision asks what share of the accepted links is correct. Recall asks what share of the reference links was found. The code defines precision as zero if nothing is accepted and assumes each match covers a distinct reference link.
+
+```python
+def evaluate(proposals: list[tuple[int, bool]],
+             cutoff: int, total: int) -> tuple[float, float]:
+    """Return precision and recall for unique proposed links."""
+    kept = [valid for score, valid in proposals if score >= cutoff]
+    hits = sum(kept)
+    return hits / max(1, len(kept)), hits / total
+
+example = [(99, True), (97, True), (95, False),
+           (92, True), (88, False), (82, False)]
+assert evaluate(example, 96, 4) == (1, 0.5)
+```
+
+## A gap between domains
+
+Table II reports fuzzy F1 scores of **0.724 for Data, 0.121 for Finance and 0.431 for Logistics**. F1 combines precision and recall using their harmonic mean. A very weak score on either side pulls the result down.
+
+The variation makes an average across these documents a poor guide to a new deployment. Start with a small set of statements reviewed by domain specialists. Include near misses that reverse the direction of a relationship and cases that use a property where a subclass was expected. A similarity check may accept both. [DaoQL](/idea/daoql/) illustrates what happens when such stored relationships become inputs to executable rules.

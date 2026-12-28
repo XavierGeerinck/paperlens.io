@@ -1,0 +1,87 @@
+---
+title: "H-JEPA: Planning through a hierarchy of learned subgoals"
+subtitle: "H-JEPA learns separate representations for different timescales and uses predictions at one level to guide the next."
+claim: "A robot can plan a long route by choosing shorter goals along the way."
+topic: robots
+date: 2026-10-05
+status: RESEARCH
+category: paper
+impact: "Hierarchical visual planning"
+readTime: "4m"
+tags:
+  - JEPA
+  - World Models
+  - Planning
+  - Robotics
+coverImage: /covers/h-jepa.jpg
+simulation: HJepa
+pdfUrl: https://arxiv.org/pdf/2610.06805
+featured: false
+---
+
+import AlgorithmBlock from '../../components/react/AlgorithmBlock';
+
+## Executive Summary
+
+A destination across a wall can look tantalisingly close. The first useful move might take a robot further away, toward a doorway. H-JEPA learns to plan at several timescales so that a nearby doorway can become a goal in its own right.
+
+## The cost of looking ahead
+
+A visual world model predicts the consequences of candidate movements in a learned feature space. At a fine timescale the prediction might describe the next small movement of a leg. Finding a route through several rooms can then require a long chain of predictions. Small errors accumulate and the number of possible movement sequences grows quickly.
+
+A longer stride lets one prediction cover more time. That creates another difficulty. Predicting every detail of a moving leg several seconds ahead may be much harder than predicting which corridor the robot will occupy. H-JEPA changes the representation as well as the stride.
+
+## Learn upwards and plan downwards
+
+Each level is an action-conditioned joint embedding predictive architecture. It learns features of its inputs and predicts how those features change under an action. Higher levels encode windows of lower-level states and actions. Training links the levels so that they can learn different useful descriptions of the same journey.
+
+```mermaid
+flowchart TD
+    A[Current view and goal] -->|encode at several scales| B[Coarse planner]
+    B -->|predicted subgoal| C[Middle planner]
+    C -->|nearby subgoal| D[Fine planner]
+    D -->|first action| E[New observation]
+    E -->|replan| B
+```
+
+*Each coarse prediction becomes a closer target for the planner below it.*
+
+At decision time the highest planner searches for progress toward the final goal. Its predicted states provide intermediate targets for the level below. The lowest level works out an executable movement. A new observation lets the planners reconsider the remaining route.
+
+## Stride and window length do different jobs
+
+Stride says how far apart successive summaries start. Window length says how many lower-level observations each summary reads. The example uses a one-state window and stride two at both boundaries. One third-level transition therefore spans four first-level transitions. Five predictions cover twenty base transitions.
+
+<AlgorithmBlock
+  client:only="react"
+  title="How far can a planner see?"
+  inputs={["Predictions at one level = 5"]}
+  outputs={["Span in base transitions"]}
+  steps={[
+    "Choose the same number of predictions at both levels.",
+    "Apply stride two across each of the two boundaries.",
+    "Compare the spans measured in base transitions.",
+  ]}
+  executor="paper-example"
+  initialState={{ model: "HJepa", x: 5 }}
+/>
+
+To build a training clip, the calculation runs in reverse. Five transitions need six states, including the starting state. For $n$ states, stride $s$ and window width $w$, the required number of lower-level states is $(n-1)s+w$. Applying that rule twice gives 21 base states.
+
+```python
+def required_states(transitions: int, levels: int,
+                    stride: int = 2, width: int = 1) -> int:
+    """Expand a coarse trajectory into the input clip it requires."""
+    states = transitions + 1
+    for _ in range(levels - 1):
+        states = (states - 1) * stride + width
+    return states
+
+assert required_states(5, 3) == 21
+```
+
+## What matters beyond the arithmetic
+
+The [H-JEPA study](https://arxiv.org/abs/2610.06805) reports that success in simulated Visual AntMaze rose from **18% with a flat model to 73% with three levels** while using less planner computation. The authors also tested a hierarchy that kept the same representation across levels. Its weaker AntMaze performance suggests a benefit from learning new features as well as taking longer steps.
+
+A fourfold increase in span does not imply a fourfold reduction in total work. Every lower level still needs to solve its own planning problem. The paper’s real-robot video experiment measures planning fidelity offline. Running on a physical robot introduces additional questions about delay and recovery. A useful stress test is a door that closes briefly. A coarse representation that ignores fast changes could miss the only fact that matters.
